@@ -1,3 +1,7 @@
+-- SUPERSEDED: kept for history. The catalogue is now created by
+-- supabase/migrations/202611170000_baseline_store_core.sql and its policies by
+-- 202612140001_unify_admin_authorization.sql. Do not run this file again.
+
 -- KURINJI CREATIONS: catalogue foundation
 -- Run this migration only in a dedicated Supabase project for this store.
 
