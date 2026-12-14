@@ -491,3 +491,35 @@ begin
                    t || '_admin_audit', t);
   end loop;
 end $$;
+
+-- ---------------------------------------------------------------------------
+-- Products with variants: products.stock_quantity mirrors the total stock of
+-- their active variants, so listing filters and availability badges stay
+-- correct with a single column.
+-- ---------------------------------------------------------------------------
+create or replace function public.sync_product_stock_from_variants()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare target uuid := coalesce(new.product_id, old.product_id);
+begin
+  if exists (select 1 from public.product_variants where product_id = target) then
+    update public.products
+       set stock_quantity = (select coalesce(sum(stock_quantity), 0) from public.product_variants
+                              where product_id = target and is_active)
+     where id = target;
+  end if;
+  if tg_op = 'UPDATE' and old.product_id is distinct from new.product_id then
+    update public.products
+       set stock_quantity = (select coalesce(sum(stock_quantity), 0) from public.product_variants
+                              where product_id = old.product_id and is_active)
+     where id = old.product_id;
+  end if;
+  return coalesce(new, old);
+end;
+$$;
+drop trigger if exists product_variants_sync_stock on public.product_variants;
+create trigger product_variants_sync_stock after insert or update or delete on public.product_variants
+  for each row execute function public.sync_product_stock_from_variants();

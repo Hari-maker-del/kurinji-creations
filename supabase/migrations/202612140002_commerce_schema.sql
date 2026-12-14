@@ -183,7 +183,8 @@ alter table public.store_orders
   add column if not exists cancellation_reason text,
   add column if not exists refunded_paise integer not null default 0 check (refunded_paise >= 0),
   add column if not exists checkout_token uuid,
-  add column if not exists source text not null default 'checkout';
+  add column if not exists source text not null default 'checkout',
+  add column if not exists whatsapp_opt_in boolean not null default false;
 
 alter table public.store_orders add column if not exists payable_paise integer
   generated always as (subtotal_paise - coalesce(discount_paise, 0) - coalesce(loyalty_discount_paise, 0) + coalesce(shipping_paise, 0)) stored;

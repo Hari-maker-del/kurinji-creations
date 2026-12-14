@@ -1,68 +1,103 @@
 import { NextResponse } from "next/server";
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getRazorpayConfig, verifyWebhookSignature } from "@/lib/server/razorpay";
+import { confirmOrderPayment, recordPayment } from "@/lib/server/payments";
 import { sendOrderNotification } from "@/lib/notifications/order-email";
 
 export const runtime = "nodejs";
+
+type Entity = Record<string, unknown>;
+
+/**
+ * Razorpay webhook. Subscribe to: payment.captured, order.paid, payment.failed,
+ * refund.processed, refund.failed. Every request is signature-verified and
+ * de-duplicated by the x-razorpay-event-id header.
+ */
 export async function POST(request: Request) {
   const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
-  if (!secret || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  const config = getRazorpayConfig();
+  if (!secret || !config || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return NextResponse.json({ error: "Webhook is not configured." }, { status: 503 });
   }
   const rawBody = await request.text();
+  if (rawBody.length > 200_000) return NextResponse.json({ error: "Payload too large." }, { status: 413 });
   const signature = request.headers.get("x-razorpay-signature") ?? "";
-  if (!/^[a-f0-9]{64}$/i.test(signature)) {
-    return NextResponse.json({ error: "Invalid webhook signature." }, { status: 400 });
-  }
-  const expected = createHmac("sha256", secret).update(rawBody).digest();
-  const received = Buffer.from(signature, "hex");
-  if (received.length !== expected.length || !timingSafeEqual(expected, received)) {
+  if (!verifyWebhookSignature(rawBody, signature, secret)) {
     return NextResponse.json({ error: "Webhook signature verification failed." }, { status: 400 });
   }
 
+  let event: { event?: string; payload?: Record<string, { entity?: Entity }> };
   try {
-    const event = JSON.parse(rawBody);
-    if (event.event === "payment.failed") {
-      const failedPayment = event.payload?.payment?.entity;
-      if (failedPayment?.order_id) {
-        const admin = createAdminClient();
-        const { data: failedOrder } = await admin.from("store_orders").select("id,razorpay_order_id").eq("razorpay_order_id", failedPayment.order_id).maybeSingle();
-        if (failedOrder) await admin.rpc("release_store_loyalty_redemption", { p_order_id: failedOrder.id, p_razorpay_order_id: failedOrder.razorpay_order_id });
-      }
-      return NextResponse.json({ received: true });
-    }
-    if (event.event !== "payment.captured" && event.event !== "order.paid") {
-      return NextResponse.json({ received: true });
-    }
-    const payment = event.payload?.payment?.entity;
-    const orderEntity = event.payload?.order?.entity;
-    const razorpayOrderId = payment?.order_id ?? orderEntity?.id;
-    const paymentId = payment?.id;
-    if (!razorpayOrderId || !paymentId || payment?.status !== "captured" || payment?.currency !== "INR") {
-      return NextResponse.json({ received: true });
-    }
-
-    const admin = createAdminClient();
-    const { data: storeOrder, error: orderError } = await admin.from("store_orders")
-      .select("id,subtotal_paise,discount_paise,loyalty_discount_paise,payment_status")
-      .eq("razorpay_order_id", razorpayOrderId).maybeSingle();
-    if (orderError) return NextResponse.json({ error: "Could not retrieve order." }, { status: 500 });
-    if (!storeOrder) return NextResponse.json({ received: true });
-    if (payment.amount !== (storeOrder.subtotal_paise - Number(storeOrder.discount_paise ?? 0) - Number((storeOrder as any).loyalty_discount_paise ?? 0))) {
-      return NextResponse.json({ error: "Payment amount mismatch." }, { status: 400 });
-    }
-
-    // Same atomic stock RPC as browser verification. Its adjustment ledger makes retries idempotent.
-    const { data: processed, error: stockError } = await admin.rpc("confirm_paid_order_and_decrement_stock", {
-      p_order_id: storeOrder.id, p_payment_id: paymentId, p_signature: null
-    });
-    if (stockError || processed !== true) {
-      await admin.rpc("release_promo_usage_for_order", { p_order_id: storeOrder.id });
-      return NextResponse.json({ error: "Could not reconcile payment and inventory." }, { status: 500 });
-    }
-    try { await sendOrderNotification(admin, storeOrder.id, "payment_confirmed"); } catch { /* Webhook retries must not be caused by email outages. */ }
-    return NextResponse.json({ received: true });
+    event = JSON.parse(rawBody);
   } catch {
     return NextResponse.json({ error: "Invalid webhook payload." }, { status: 400 });
   }
+  const eventType = String(event.event ?? "");
+  const admin = createAdminClient();
+
+  // De-duplicate deliveries. Razorpay retries until it receives a 2xx.
+  const eventId = request.headers.get("x-razorpay-event-id");
+  if (eventId) {
+    const { data: seen } = await admin.from("razorpay_webhook_events").select("processed_at").eq("event_id", eventId).maybeSingle();
+    if (seen?.processed_at) return NextResponse.json({ received: true, duplicate: true });
+    if (!seen) await admin.from("razorpay_webhook_events").insert({ event_id: eventId, event_type: eventType.slice(0, 60) });
+  }
+  const markProcessed = async () => {
+    if (eventId) await admin.from("razorpay_webhook_events").update({ processed_at: new Date().toISOString() }).eq("event_id", eventId);
+  };
+
+  const payment = event.payload?.payment?.entity;
+  const refund = event.payload?.refund?.entity;
+
+  if (eventType === "payment.captured" || eventType === "order.paid") {
+    const razorpayOrderId = String(payment?.order_id ?? event.payload?.order?.entity?.id ?? "");
+    const paymentId = String(payment?.id ?? "");
+    if (!razorpayOrderId || !paymentId) {
+      await markProcessed();
+      return NextResponse.json({ received: true });
+    }
+    const outcome = await confirmOrderPayment(admin, config, { razorpayOrderId }, paymentId, null);
+    if (!outcome.ok && outcome.status === 404) {
+      // Not one of our store orders (e.g. a payment link) – acknowledge.
+      await markProcessed();
+      return NextResponse.json({ received: true });
+    }
+    if (!outcome.ok) return NextResponse.json({ error: outcome.error }, { status: outcome.status >= 500 ? 500 : 422 });
+    await markProcessed();
+    return NextResponse.json({ received: true });
+  }
+
+  if (eventType === "payment.failed" && payment?.order_id && payment?.id) {
+    const { data: order } = await admin.from("store_orders").select("id,payment_status").eq("razorpay_order_id", String(payment.order_id)).maybeSingle();
+    if (order) {
+      await recordPayment(admin, order.id, String(payment.order_id), String(payment.id), payment);
+      // Customers can retry inside the same Razorpay checkout, so reservations are
+      // kept; a later capture still confirms the order.
+      if (order.payment_status === "pending") {
+        await admin.from("store_orders").update({ payment_status: "failed" }).eq("id", order.id).eq("payment_status", "pending");
+      }
+    }
+    await markProcessed();
+    return NextResponse.json({ received: true });
+  }
+
+  if ((eventType === "refund.processed" || eventType === "refund.failed") && refund?.id) {
+    const { data: row } = await admin.from("refunds").select("id,order_id,status").eq("razorpay_refund_id", String(refund.id)).maybeSingle();
+    if (row) {
+      const status = eventType === "refund.processed" ? "processed" : "failed";
+      await admin.rpc("complete_store_refund", { p_refund_id: row.id, p_razorpay_refund_id: String(refund.id), p_status: status, p_error: null });
+      if (status === "processed" && row.status !== "processed") {
+        try {
+          await sendOrderNotification(admin, row.order_id, "refund_processed");
+        } catch {
+          /* recorded per event */
+        }
+      }
+    }
+    await markProcessed();
+    return NextResponse.json({ received: true });
+  }
+
+  await markProcessed();
+  return NextResponse.json({ received: true });
 }

@@ -86,10 +86,12 @@ values ('50000000-0000-0000-0000-000000000004', 'Divya', '9855555555',
 select test_login('service_role');
 select pg_temp.expect(public.confirm_paid_order_and_decrement_stock('50000000-0000-0000-0000-000000000004', 'pay_D', null), 'variant order confirmed');
 select pg_temp.expect((select stock_quantity from public.product_variants where id = '31000000-0000-0000-0000-000000000001') = 0, 'variant stock decremented');
+select pg_temp.expect((select stock_quantity from public.products where slug = 'temple-bangle') = 0, 'product stock mirrors variant total');
 
 -- Cancellation restocks.
 select pg_temp.expect(public.cancel_store_order('50000000-0000-0000-0000-000000000004', 'Customer request', null), 'paid order cancelled');
 select pg_temp.expect((select stock_quantity from public.product_variants where id = '31000000-0000-0000-0000-000000000001') = 2, 'cancellation restocked variant');
+select pg_temp.expect((select stock_quantity from public.products where slug = 'temple-bangle') = 2, 'product stock follows variant restock');
 select pg_temp.expect(public.cancel_store_order('50000000-0000-0000-0000-000000000004', 'again', null), 'cancel is idempotent');
 select pg_temp.expect((select stock_quantity from public.product_variants where id = '31000000-0000-0000-0000-000000000001') = 2, 'second cancel does not restock twice');
 
