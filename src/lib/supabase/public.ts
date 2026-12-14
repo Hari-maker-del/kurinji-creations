@@ -7,8 +7,28 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  */
 let cached: SupabaseClient | null = null;
 
-const timeoutFetch: typeof fetch = (input, init) =>
-  fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(8000) });
+/** Adds a timeout and logs failed reads (status and path only — never query values). */
+const timeoutFetch: typeof fetch = async (input, init) => {
+  const path = (() => {
+    try {
+      return new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url).pathname;
+    } catch {
+      return "unknown";
+    }
+  })();
+  try {
+    const response = await fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(8000) });
+    if (!response.ok) {
+      const body = await response.clone().text().catch(() => "");
+      const code = body.match(/"code"\s*:\s*"([^"]+)"/)?.[1] ?? "";
+      console.error(`[catalog] Supabase read failed: ${response.status} ${code} ${path}`);
+    }
+    return response;
+  } catch (error) {
+    console.error(`[catalog] Supabase read error: ${(error as Error).name} ${path}`);
+    throw error;
+  }
+};
 
 export function createPublicClient(): SupabaseClient | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

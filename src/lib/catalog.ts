@@ -1,5 +1,5 @@
 import "server-only";
-import { unstable_cache } from "next/cache";
+import { cacheOrDefault, cacheSuccess } from "@/lib/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 
 /** Server-side catalogue queries. Every read goes through RLS as the anon role. */
@@ -82,7 +82,7 @@ export type Result<T> = { data: T; error: string | null };
 const PRODUCT_FIELDS =
   "id,slug,name,short_description,description,price_paise,compare_at_price_paise,sku,stock_quantity,material,colour,occasion," +
   "dimensions,weight_grams,care_instructions,is_featured,is_new_arrival,sales_count,created_at,allows_customization," +
-  "customization_notes,seo_title,seo_description,category:product_categories(id,name,slug)," +
+  "customization_notes,seo_title,seo_description,category:product_categories!products_category_id_fkey(id,name,slug)," +
   "product_images(image_url,alt_text,sort_order,is_primary)," +
   "product_variants(id,name,sku,price_paise,compare_at_price_paise,stock_quantity,attributes,sort_order,is_active)";
 
@@ -154,7 +154,7 @@ function toCategory(row: Row): CatalogCategory {
 
 const UNAVAILABLE = "The collection could not be loaded right now. Please try again shortly.";
 
-export const getCategories = unstable_cache(
+export const getCategories = cacheSuccess(
   async (): Promise<Result<CatalogCategory[]>> => {
     const supabase = createPublicClient();
     if (!supabase) return { data: [], error: UNAVAILABLE };
@@ -169,6 +169,7 @@ export const getCategories = unstable_cache(
   },
   ["catalog-categories-v1"],
   { revalidate: 300, tags: [CATALOG_TAG] },
+  (result) => result.error !== null
 );
 
 export const getCategoryBySlug = async (slug: string): Promise<CatalogCategory | null> => {
@@ -276,9 +277,9 @@ async function listProductsUncached(filters: ProductFilters): Promise<Result<Pro
   };
 }
 
-export const listProducts = unstable_cache(listProductsUncached, ["catalog-list-v1"], { revalidate: 60, tags: [CATALOG_TAG] });
+export const listProducts = cacheSuccess(listProductsUncached, ["catalog-list-v1"], { revalidate: 60, tags: [CATALOG_TAG] }, (result) => result.error !== null);
 
-export const getProductBySlug = unstable_cache(
+export const getProductBySlug = cacheSuccess(
   async (slug: string): Promise<Result<CatalogProduct | null>> => {
     const supabase = createPublicClient();
     if (!supabase) return { data: null, error: UNAVAILABLE };
@@ -288,6 +289,7 @@ export const getProductBySlug = unstable_cache(
   },
   ["catalog-product-v1"],
   { revalidate: 60, tags: [CATALOG_TAG] },
+  (result) => result.error !== null
 );
 
 export const getProductsByIds = async (ids: string[]): Promise<Result<CatalogProduct[]>> => {
@@ -311,13 +313,14 @@ export async function getRelatedProducts(product: CatalogProduct, limit = 4): Pr
 
 export type FilterFacets = { materials: string[]; colours: string[]; occasions: string[]; maxPricePaise: number };
 
-export const getFilterFacets = unstable_cache(
+export const getFilterFacets = cacheOrDefault(
   async (): Promise<FilterFacets> => {
     const supabase = createPublicClient();
     const empty = { materials: [], colours: [], occasions: [], maxPricePaise: 0 };
     if (!supabase) return empty;
     const { data, error } = await supabase.from("products").select("material,colour,occasion,price_paise").eq("is_active", true).limit(2000);
-    if (error || !data) return empty;
+    if (error) throw new Error("read failed");
+    if (!data) return empty;
     const distinct = (values: (string | null | undefined)[]) =>
       [...new Set(values.map((v) => v?.trim()).filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b));
     return {
@@ -329,6 +332,7 @@ export const getFilterFacets = unstable_cache(
   },
   ["catalog-facets-v1"],
   { revalidate: 300, tags: [CATALOG_TAG] },
+  { materials: [], colours: [], occasions: [], maxPricePaise: 0 }
 );
 
 export async function getAllProductSlugs(): Promise<{ slug: string; updatedAt: string }[]> {
@@ -341,7 +345,7 @@ export async function getAllProductSlugs(): Promise<{ slug: string; updatedAt: s
 
 export type ProductReview = { id: string; authorName: string; rating: number; title: string | null; body: string; createdAt: string };
 
-export const getProductReviews = unstable_cache(
+export const getProductReviews = cacheOrDefault(
   async (productId: string): Promise<ProductReview[]> => {
     const supabase = createPublicClient();
     if (!supabase) return [];
@@ -352,7 +356,8 @@ export const getProductReviews = unstable_cache(
       .eq("status", "approved")
       .order("created_at", { ascending: false })
       .limit(50);
-    if (error || !data) return [];
+    if (error) throw new Error("read failed");
+    if (!data) return [];
     return data.map((row) => ({
       id: String(row.id),
       authorName: String(row.author_name),
@@ -364,11 +369,12 @@ export const getProductReviews = unstable_cache(
   },
   ["catalog-reviews-v1"],
   { revalidate: 300, tags: [CATALOG_TAG] },
+  []
 );
 
 export type Testimonial = ProductReview & { productName: string | null; productSlug: string | null };
 
-export const getFeaturedTestimonials = unstable_cache(
+export const getFeaturedTestimonials = cacheOrDefault(
   async (): Promise<Testimonial[]> => {
     const supabase = createPublicClient();
     if (!supabase) return [];
@@ -380,7 +386,8 @@ export const getFeaturedTestimonials = unstable_cache(
       .order("is_featured", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(6);
-    if (error || !data) return [];
+    if (error) throw new Error("read failed");
+    if (!data) return [];
     return (data as Row[]).map((row) => {
       const product = (Array.isArray(row.product) ? row.product[0] : row.product) as Row | null;
       return {
@@ -397,4 +404,5 @@ export const getFeaturedTestimonials = unstable_cache(
   },
   ["catalog-testimonials-v1"],
   { revalidate: 300, tags: [CATALOG_TAG] },
+  []
 );

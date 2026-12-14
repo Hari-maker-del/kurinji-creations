@@ -81,7 +81,7 @@ export default function AdminPage() {
   const loadData = useCallback(async () => {
     const [{ data: categoryRows }, { data: productRows }, { data: orderRows }, { data: historyRows }, { data: promoRows }, { data: loyaltyRows }, { data: referralRows }] = await Promise.all([
       supabase.from("product_categories").select("id,name,slug,is_active,kind").order("sort_order"),
-      supabase.from("products").select("*,product_categories(name),product_images(id,image_url,is_primary,sort_order)").order("created_at", { ascending: false }),
+      supabase.from("products").select("*,product_categories!products_category_id_fkey(name),product_images(id,image_url,is_primary,sort_order)").order("created_at", { ascending: false }),
       supabase.from("store_orders").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("store_inventory_logs").select("id,product_name,adjustment,previous_stock,new_stock,reason,event_type,order_id,created_at").order("created_at", { ascending: false }).limit(100),
       supabase.from("promo_codes").select("*").order("created_at",{ascending:false}),

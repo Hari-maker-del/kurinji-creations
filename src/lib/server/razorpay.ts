@@ -9,7 +9,9 @@ export function getRazorpayConfig(): RazorpayConfig | null {
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
   if (!keyId || !keySecret) return null;
   // RAZORPAY_API_BASE exists only so automated tests can point at a local mock.
-  const apiBase = (process.env.RAZORPAY_API_BASE || "https://api.razorpay.com").replace(/\/+$/, "");
+  // It is ignored for live keys, so a misconfiguration can never redirect real payments.
+  const override = keyId.startsWith("rzp_live_") ? "" : process.env.RAZORPAY_API_BASE;
+  const apiBase = (override || "https://api.razorpay.com").replace(/\/+$/, "");
   return { keyId, keySecret, apiBase };
 }
 

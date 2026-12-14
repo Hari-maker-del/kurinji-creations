@@ -6,7 +6,7 @@ import { Fragment } from "react";
  * blank-line paragraphs, **bold** and [label](https://link).
  */
 function inline(text: string) {
-  const parts = text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\((?:https:\/\/|mailto:|tel:|\/)[^)\s]+\))/g);
+  const parts = text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\((?:https:\/\/|mailto:|tel:|\/(?!\/))[^)\s]+\))/g);
   return parts.map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={i}>{part.slice(2, -2)}</strong>;
     const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);

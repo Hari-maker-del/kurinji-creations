@@ -1,14 +1,11 @@
-const inrFormatter = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 2,
-  minimumFractionDigits: 0,
-});
+const inrWhole = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+const inrPaise = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Formats an integer amount of paise as Indian rupees (₹1,299 / ₹1,299.50). */
 export function formatINR(paise: number): string {
   if (!Number.isFinite(paise)) return "₹0";
-  return inrFormatter.format(Math.round(paise) / 100);
+  const rounded = Math.round(paise);
+  return (rounded % 100 === 0 ? inrWhole : inrPaise).format(rounded / 100);
 }
 
 export function discountPercent(pricePaise: number, compareAtPaise: number | null | undefined): number {

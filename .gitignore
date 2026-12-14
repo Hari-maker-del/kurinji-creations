@@ -8,3 +8,6 @@ out
 npm-debug.log*tsconfig.tsbuildinfo
 /test-results
 /playwright-report
+/.next-e2e
+/.next-e2e-build.log
+*.tsbuildinfo

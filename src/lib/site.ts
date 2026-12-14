@@ -1,5 +1,5 @@
 import "server-only";
-import { unstable_cache } from "next/cache";
+import { cacheOrDefault } from "@/lib/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { BRAND } from "@/lib/env";
 import type { ShippingSettings } from "@/lib/pricing";
@@ -52,12 +52,13 @@ export const DEFAULT_SETTINGS: PublicSettings = {
 
 export const SETTINGS_TAG = "site-settings";
 
-export const getPublicSettings = unstable_cache(
+export const getPublicSettings = cacheOrDefault(
   async (): Promise<PublicSettings> => {
     const supabase = createPublicClient();
     if (!supabase) return DEFAULT_SETTINGS;
     const { data, error } = await supabase.from("site_settings").select("key,value").eq("is_public", true);
-    if (error || !data) return DEFAULT_SETTINGS;
+    if (error) throw new Error("read failed");
+    if (!data) return DEFAULT_SETTINGS;
     const map = Object.fromEntries(data.map((row) => [row.key, row.value ?? {}]));
     return {
       store: { ...DEFAULT_SETTINGS.store, ...(map.store ?? {}), whatsapp_number: (map.store?.whatsapp_number || BRAND.whatsappNumber).replace(/\D/g, "") },
@@ -69,6 +70,7 @@ export const getPublicSettings = unstable_cache(
   },
   ["site-settings-v1"],
   { revalidate: 300, tags: [SETTINGS_TAG] },
+  DEFAULT_SETTINGS
 );
 
 export type Banner = {
@@ -83,7 +85,7 @@ export type Banner = {
   ctaLabel: string | null;
 };
 
-export const getBanners = unstable_cache(
+export const getBanners = cacheOrDefault(
   async (): Promise<Banner[]> => {
     const supabase = createPublicClient();
     if (!supabase) return [];
@@ -91,7 +93,8 @@ export const getBanners = unstable_cache(
       .from("banners")
       .select("id,placement,eyebrow,title,subtitle,image_url,image_alt,link_url,cta_label,sort_order")
       .order("sort_order");
-    if (error || !data) return [];
+    if (error) throw new Error("read failed");
+    if (!data) return [];
     return data.map((row) => ({
       id: String(row.id),
       placement: row.placement === "promo" ? "promo" : "hero",
@@ -106,20 +109,23 @@ export const getBanners = unstable_cache(
   },
   ["site-banners-v1"],
   { revalidate: 120, tags: [SETTINGS_TAG, CATALOG_TAG] },
+  []
 );
 
 export type ContentPage = { slug: string; title: string; body: string; isPublished: boolean; updatedAt: string };
 
-export const getContentPage = unstable_cache(
+export const getContentPage = cacheOrDefault(
   async (slug: string): Promise<ContentPage | null> => {
     const supabase = createPublicClient();
     if (!supabase) return null;
     const { data, error } = await supabase.from("content_pages").select("slug,title,body,is_published,updated_at").eq("slug", slug).maybeSingle();
-    if (error || !data) return null;
+    if (error) throw new Error("read failed");
+    if (!data) return null;
     return { slug: data.slug, title: data.title, body: data.body, isPublished: data.is_published, updatedAt: data.updated_at };
   },
   ["content-page-v1"],
   { revalidate: 300, tags: [SETTINGS_TAG] },
+  null
 );
 
 /** Policy / information pages with clean URLs. Content is owner-managed. */
