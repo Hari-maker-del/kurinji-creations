@@ -8,12 +8,11 @@ Preserve the approved Kurinji Creations identity: the silver lotus and infinity 
 
 ## Application areas
 
-- **Home:** brand story, custom jewellery introduction, craftsmanship and store calls to action.
-- **Shop:** live active-product catalogue from Supabase, category/search/filter/sort controls, wishlist and shopping bag.
-- **Product details:** product information, images, stock state and customisation inputs where enabled.
-- **Checkout and orders:** checkout flow, payment initiation/verification and order confirmation routes.
-- **Customer account:** sign-in, order history and loyalty information.
-- **Admin:** product/catalogue and store operations for users registered in `public.store_admins`.
+- **Storefront** (`src/app/(store)`): home, shop, categories and collections, search, product pages, wishlist, bag, multi-step checkout, order success, order tracking, account (orders, invoices, addresses, profile, rewards) and policy/content pages.
+- **Admin** (`/admin`): dashboard, products (variants, photos, collections, SEO), categories, orders (status, tracking, cancel, refund, invoice), custom requests, customers, promotions, storefront content, pages, settings, reviews and audit log. Access is limited to users in `public.store_admins` and enforced by the database (RLS) and server routes.
+- **APIs** (`src/app/api`): checkout quote and creation, payment verification, the Razorpay webhook, order tracking, search, enquiries, newsletter, reviews and admin order operations.
+
+All catalogue data comes from Supabase. No product data is hard-coded; empty states are shown instead.
 
 ## Local development
 
@@ -21,35 +20,31 @@ Requirements: Node.js 22 or later.
 
 ```bash
 npm install
+cp .env.example .env.local   # fill in development (test-mode) values
 npm run dev
 ```
 
-Open http://localhost:3000.
+## Tests
 
-## Environment and services
+| Command | What it covers |
+|---|---|
+| `npm test` | Vitest unit tests: validation, pricing, Razorpay signatures, cart parsing, sanitising, caching |
+| `npm run test:db` | All migrations on a local PostgreSQL 16, plus RLS and order/payment lifecycle assertions |
+| `npm run test:e2e` | Playwright on mobile, tablet and desktop against a local Postgres + PostgREST stack with a mock Razorpay API |
 
-The storefront uses Supabase for catalogue and account data. Configure the public Supabase URL and publishable key in the appropriate Vercel environments. Never expose a Supabase secret/service-role key through a `NEXT_PUBLIC_*` variable or browser code.
+The e2e mock is **not** Razorpay Test Mode. See `docs/razorpay-setup.md` for the test-mode checklist that must pass before launch.
 
-The dedicated Supabase project is:
+## Documentation
 
-- Project ref: `jubopzqecnbmjtfzngph`
-- URL: `https://jubopzqecnbmjtfzngph.supabase.co`
+- `docs/AUDIT.md`: initial audit of the repository
+- `docs/razorpay-setup.md`: payment flow, webhook and go-live checklist
+- `docs/SECURITY.md`: security model and known gaps
+- `docs/DEPLOYMENT.md`: Supabase and Vercel deployment steps, and owner-supplied content
+- `docs/RELEASE_REPORT.md`: release status and launch checklist
 
-Store-owner authorization is based on membership in `public.store_admins`; do not use editable user metadata as an authorization source.
+## Rules
 
-## Catalogue operations
-
-The shop reads active products and their category and image records from Supabase. If there are no active products, the shop displays a collection-coming-soon state instead of inventing catalogue items. Add verified product names, prices, photos, descriptions and stock before promoting products.
-
-## Payments and notifications
-
-Payment and notification integrations depend on the production environment variables and provider configuration being present. Verify the live Razorpay flow, payment signature checks, order status transitions, stock deduction and email delivery with test transactions before relying on them for customer orders.
-
-## Quality checks
-
-```bash
-npm run lint
-npm run build
-```
-
-Run both checks before merging or deploying changes. A successful Vercel build confirms compilation and deployment, not end-to-end payment, email, fulfilment or admin workflow correctness.
+- Never expose service-role, Razorpay, Resend or WhatsApp secrets via `NEXT_PUBLIC_*` or commit `.env` files.
+- Never mark an order paid from a browser callback alone.
+- Policy text and business commitments are published only after owner approval.
+- Live payments are switched on only with the business owner's authorisation.
