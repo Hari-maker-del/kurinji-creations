@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/env";
 
 export default function robots(): MetadataRoute.Robots {
-  const base = "https://kurinji-creations.vercel.app";
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/checkout", "/order-success"] },
-    sitemap: `${base}/sitemap.xml`,
+    rules: [{ userAgent: "*", allow: "/", disallow: ["/admin", "/api/", "/account", "/checkout", "/cart", "/order-success", "/search"] }],
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   };
 }

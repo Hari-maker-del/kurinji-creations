@@ -59,14 +59,8 @@ export type CatalogCategory = {
   seoDescription: string | null;
 };
 
-export type SortKey = "featured" | "newest" | "price_asc" | "price_desc" | "best_selling";
-export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: "featured", label: "Featured" },
-  { value: "newest", label: "Newest" },
-  { value: "price_asc", label: "Price: low to high" },
-  { value: "price_desc", label: "Price: high to low" },
-  { value: "best_selling", label: "Best selling" },
-];
+import { NEW_ARRIVALS_SLUG, SORT_OPTIONS, type SortKey } from "@/lib/catalog-shared";
+export { NEW_ARRIVALS_SLUG, SORT_OPTIONS, type SortKey };
 
 export type ProductFilters = {
   category?: string | null;
@@ -77,7 +71,9 @@ export type ProductFilters = {
   colours?: string[];
   occasions?: string[];
   inStockOnly?: boolean;
+  featuredOnly?: boolean;
   sort?: SortKey;
+  pageSize?: number;
   page?: number;
 };
 
@@ -180,8 +176,6 @@ export const getCategoryBySlug = async (slug: string): Promise<CatalogCategory |
   return data.find((category) => category.slug === slug) ?? null;
 };
 
-/** Virtual category: recently added or flagged pieces. */
-export const NEW_ARRIVALS_SLUG = "new-arrivals";
 
 async function collectionProductIds(collectionId: string): Promise<string[] | null> {
   const supabase = createPublicClient();
@@ -245,6 +239,7 @@ async function listProductsUncached(filters: ProductFilters): Promise<Result<Pro
   if (filters.colours?.length) request = request.in("colour", filters.colours);
   if (filters.occasions?.length) request = request.overlaps("occasion", filters.occasions);
   if (filters.inStockOnly) request = request.gt("stock_quantity", 0);
+  if (filters.featuredOnly) request = request.eq("is_featured", true);
 
   switch (filters.sort ?? (newArrivalsOnly ? "newest" : "featured")) {
     case "newest":
@@ -265,8 +260,9 @@ async function listProductsUncached(filters: ProductFilters): Promise<Result<Pro
         .order("sales_count", { ascending: false })
         .order("created_at", { ascending: false });
   }
-  const from = (page - 1) * PAGE_SIZE;
-  const { data, error, count } = await request.range(from, from + PAGE_SIZE - 1);
+  const pageSize = Math.max(1, Math.min(PAGE_SIZE, Math.floor(filters.pageSize ?? PAGE_SIZE)));
+  const from = (page - 1) * pageSize;
+  const { data, error, count } = await request.range(from, from + pageSize - 1);
   if (error) return { data: empty, error: UNAVAILABLE };
   const total = count ?? 0;
   return {
@@ -274,7 +270,7 @@ async function listProductsUncached(filters: ProductFilters): Promise<Result<Pro
       products: ((data as unknown as Row[]) ?? []).map(toProduct),
       total,
       page,
-      pageCount: Math.ceil(total / PAGE_SIZE),
+      pageCount: Math.ceil(total / pageSize),
     },
     error: null,
   };
