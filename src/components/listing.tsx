@@ -7,6 +7,7 @@ import { pageSize, parseFilters } from "@/lib/filters";
 import { plural } from "@/lib/format";
 import type { ProductCard as Product } from "@/lib/types";
 import { Filters } from "./filters";
+import { PetalIcon } from "./petals";
 import { ProductCard } from "./product-card";
 import { publicClient } from "@/lib/supabase/public";
 
@@ -43,7 +44,7 @@ export async function Listing({ params, fixed = {}, path, sponsoredIn }: { param
           </div>
         ) : items.length === 0 ? (
           <div className="grid justify-items-center gap-3 py-14 text-center">
-            <PackageSearch size={40} className="text-silver" aria-hidden />
+            <PetalIcon icon={PackageSearch} />
             <h2>{q ? `No products match “${q}”` : "No products match these filters"}</h2>
             <p className="max-w-[42ch] text-slate">{q ? "Check the spelling, or try a shorter word such as “earrings”." : "Remove a filter to see more."}</p>
             <Link href={path === "/shop" ? "/shop" : path} className="btn btn-line mt-2">{q ? "Browse everything" : "Clear filters"}</Link>

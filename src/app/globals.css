@@ -154,6 +154,11 @@
   .pop { animation: pop .34s var(--ease-out); }
   .going { position: fixed; inset: 0 0 auto; height: 3px; z-index: 80; background: var(--color-violet); transform-origin: left; animation: going 6s cubic-bezier(.1, .7, .2, 1) .12s both; pointer-events: none; }
 
+  progress { appearance: none; height: 8px; border: 0; border-radius: 99px; overflow: hidden; background: var(--color-paper); }
+  progress::-webkit-progress-bar { background: var(--color-paper); }
+  progress::-webkit-progress-value { background: var(--color-violet); border-radius: 99px; }
+  progress::-moz-progress-bar { background: var(--color-violet); border-radius: 99px; }
+
   .skeleton { background: var(--color-mist); border-radius: 8px; animation: pulse 1.4s ease-in-out infinite alternate; }
 }
 

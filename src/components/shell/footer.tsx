@@ -29,8 +29,10 @@ export function Footer({ categories }: { categories: CategoryNode[] }) {
     ["Help", [["Track an order", "/track"], ["Returns and refunds", "/help/returns"], ["Delivery", "/help/delivery"], ["Help centre", "/help"], ["Contact support", "/account/support"]]],
     ["Kurinji", [["Our story", "/about"], ["Sell with us", "/sell"], ["Privacy", "/help/privacy"], ["Terms", "/help/terms"]]],
   ];
-  return (
-    <footer className="mt-16 bg-ink pb-[calc(var(--bottom-nav)+var(--buy-bar,0px)+24px)] text-white lg:pb-10">
+  const task = /^\/(account|login|cart)/.test(path);
+  return <>
+    {task && <div className="h-[calc(var(--bottom-nav)+40px)] lg:hidden" />}
+    <footer className={`${task ? "hidden lg:block" : ""} mt-16 bg-ink pb-[calc(var(--bottom-nav)+var(--buy-bar,0px)+24px)] text-white lg:pb-10`}>
       <div className="wrap grid gap-6 pt-9 lg:grid-cols-[1.4fr_2fr] lg:pt-14">
         <div className="max-w-md">
           <Logo dark />
@@ -50,5 +52,5 @@ export function Footer({ categories }: { categories: CategoryNode[] }) {
       </div>
       <p className="wrap mt-6 lg:mt-10 text-[.95rem] text-[#a9b2c8]">© {new Date().getFullYear()} {brand.name}. All prices include taxes.</p>
     </footer>
-  );
+  </>;
 }

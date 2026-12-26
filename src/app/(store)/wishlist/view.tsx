@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Heart, Plus } from "lucide-react";
+import { PetalIcon } from "@/components/petals";
 import { ProductCard } from "@/components/product-card";
 import { Sheet } from "@/components/sheet";
 import { useStore } from "@/components/store-provider";
@@ -63,7 +64,7 @@ export function WishlistView() {
           {lists.length > 1 && <button type="button" className="tap link" onClick={() => { if (confirm(`Delete “${list.name}” and the ${list.wishlist_items.length} products saved in it?`)) { setAt(null); void run(createClient().from("wishlists").delete().eq("id", list.id), "List deleted"); } }}>Delete list</button>}</div>}
       </>}
       {items === null ? <div className="grid-products mt-5">{[1, 2, 3, 4].map(i => <div key={i} className="skeleton aspect-[4/5]" />)}</div>
-        : items.length === 0 ? <div className="grid justify-items-center gap-3 py-14 text-center"><Heart size={42} className="text-silver" aria-hidden /><h2>No saved products</h2><p className="text-slate">Tap the heart on anything you like.</p><Link href="/shop" className="btn btn-main mt-2">Browse products</Link></div>
+        : items.length === 0 ? <div className="grid justify-items-center gap-3 py-14 text-center"><PetalIcon icon={Heart} /><h2>No saved products</h2><p className="text-slate">Tap the heart on anything you like.</p><Link href="/shop" className="btn btn-main mt-2">Browse products</Link></div>
         : <div className="grid-products mt-5">{items.map(p => { const was = list?.wishlist_items.find(i => i.product_id === p.id)?.price_when_added; return (
           <div key={p.id} className="flex min-w-0 flex-col"><ProductCard product={p} quick={false} />
             {was && was > p.price_paise ? <p className="font-medium text-leaf">{money(was - p.price_paise)} less than when you saved it</p> : null}

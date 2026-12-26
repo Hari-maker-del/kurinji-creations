@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Scale } from "lucide-react";
+import { PetalIcon } from "@/components/petals";
 import { Photo } from "@/components/photo";
 import { Price, Rating } from "@/components/product-card";
 import { useStore } from "@/components/store-provider";
@@ -25,7 +26,7 @@ export function CompareView() {
     })();
   }, [ids, ready]);
   if (!rows) return <div className="wrap pt-6"><h1>Compare</h1><div className="skeleton mt-5 h-80" /></div>;
-  if (!rows.length) return <div className="wrap grid justify-items-center gap-3 py-16 text-center"><Scale size={42} className="text-silver" aria-hidden /><h1>Nothing to compare yet</h1><p className="max-w-[40ch] text-slate">Tap Compare on up to four products to see them side by side.</p><Link href="/shop" className="btn btn-main mt-2">Browse products</Link></div>;
+  if (!rows.length) return <div className="wrap grid justify-items-center gap-3 py-16 text-center"><PetalIcon icon={Scale} /><h1>Nothing to compare yet</h1><p className="max-w-[40ch] text-slate">Tap Compare on up to four products to see them side by side.</p><Link href="/shop" className="btn btn-main mt-2">Browse products</Link></div>;
   const specs = [...new Set(rows.flatMap(r => Object.keys(r.extra.specs ?? {})))];
   const facts: [string, (r: Row) => string | number | null | undefined][] = [["Brand", r => r.brand], ["Material", r => r.material], ["Colour", r => r.colour], ["Size", r => r.extra.size], ["Dimensions", r => r.extra.dimensions], ["Weight", r => r.extra.weight_grams && `${r.extra.weight_grams} g`], ["Warranty", r => r.extra.warranty], ["Returns", r => (r.extra.return_days ? `${r.extra.return_days} days` : "Not returnable")], ["Care", r => r.extra.care_instructions], ...specs.map(s => [s, (r: Row) => r.extra.specs?.[s]] as [string, (r: Row) => string | undefined])];
   return (

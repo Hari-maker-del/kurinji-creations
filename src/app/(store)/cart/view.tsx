@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ShoppingBag, Trash2 } from "lucide-react";
 import { COUPON, CouponBox } from "@/components/coupon";
 import { ForYou } from "@/components/for-you";
+import { PetalIcon } from "@/components/petals";
 import { Photo } from "@/components/photo";
 import { Price } from "@/components/product-card";
 import { Stepper } from "@/components/product/buy-box";
@@ -39,7 +40,7 @@ export function CartView() {
   if (!store.ready) return <div className="wrap pt-6"><h1>Your bag</h1><div className="mt-5 grid gap-4">{[1, 2].map(i => <div key={i} className="skeleton h-32" />)}</div></div>;
   if (!active.length) return <div className="wrap pt-6">
     <h1>Your bag</h1>
-    <div className="grid justify-items-center gap-3 py-12 text-center"><ShoppingBag size={42} className="text-silver" aria-hidden /><h2>Nothing here yet</h2><p className="text-slate">Things you add stay here until you are ready.</p><Link href="/shop" className="btn btn-main mt-2">Start shopping</Link>{!store.user && <Link href="/login?next=/cart" className="tap link">Sign in to see a bag you saved</Link>}</div>
+    <div className="grid justify-items-center gap-3 py-12 text-center"><PetalIcon icon={ShoppingBag} /><h2>Nothing here yet</h2><p className="text-slate">Things you add stay here until you are ready.</p><Link href="/shop" className="btn btn-main mt-2">Start shopping</Link>{!store.user && <Link href="/login?next=/cart" className="tap link">Sign in to see a bag you saved</Link>}</div>
     {laterList}<div className="mt-10 grid gap-10"><ForYou /></div></div>;
 
   const groups = new Map<string, BagLine[]>();
