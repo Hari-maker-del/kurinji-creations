@@ -22,7 +22,7 @@ type Store = {
   toasts: Toast[];
 };
 
-const BAG = "kurinji_bag_v2", OLD_BAG = "kurinji_cart_v1", WISH = "kurinji_wishlist_v1", COMPARE = "kurinji_compare_v1", BAG_OWNER = "kurinji_bag_owner";
+const BAG = "kurinji_bag_v2", OLD_BAG = "kurinji_cart_v1", WISH = "kurinji_wishlist_v1", COMPARE = "kurinji_compare_v1", BAG_OWNER = "kurinji_bag_owner", UNSAVED = "kurinji_bag_unsaved";
 const Ctx = createContext<Store | null>(null);
 export const itemKey = (i: { product_id: string; variant_id: string | null }) => `${i.product_id}:${i.variant_id ?? ""}`;
 
@@ -69,10 +69,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), options?.bad ? 6000 : 3600);
   }, []);
 
-  const saveRemote = useCallback((items: BagItem[]) => {
-    clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => { void db?.rpc("save_bag", { p_items: items }); }, 400);
+  // The unsaved mark survives a reload, so a change made just before leaving the page is sent on the next one.
+  const saveNow = useCallback(async (items: BagItem[]) => {
+    const { error } = (await db?.rpc("save_bag", { p_items: items })) ?? {};
+    if (error) { console.error("bag:", error.message); return false; }
+    if (bagRef.current === items) localStorage.removeItem(UNSAVED);
+    return true;
   }, [db]);
+  const saveRemote = useCallback((items: BagItem[]) => {
+    writeJson(UNSAVED, true);
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => { void saveNow(items); }, 400);
+  }, [saveNow]);
 
   const update = useCallback((change: (items: BagItem[]) => BagItem[]) => {
     const next = change(bagRef.current);
@@ -109,7 +117,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const owner = localStorage.getItem(BAG_OWNER);
     if (!userId) {
       if (owner) { // signed out: the bag belongs to the account, not to the next person on this device
-        localStorage.removeItem(BAG_OWNER);
+        localStorage.removeItem(BAG_OWNER); localStorage.removeItem(UNSAVED);
         bagRef.current = []; setBag([]); writeJson(BAG, []); setWishlist([]); writeJson(WISH, []);
       }
       return;
@@ -119,26 +127,29 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const { data, error } = await db.from("cart_items").select("product_id,variant_id,quantity,saved_for_later");
       if (!live || error) return;
       const remote: BagItem[] = data.map(r => ({ product_id: r.product_id, variant_id: r.variant_id, quantity: r.quantity, saved: r.saved_for_later }));
-      const here = owner === userId ? [] : bagRef.current;
-      const merged = [...remote];
+      const returning = owner === userId;
+      const unsaved = returning && readJson(UNSAVED, false);
+      const here = returning ? [] : bagRef.current;
+      const merged = unsaved ? bagRef.current : [...remote];
       for (const item of here) {
         const same = merged.find(m => itemKey(m) === itemKey(item));
         if (same) { same.quantity = Math.max(same.quantity, item.quantity); same.saved = same.saved && item.saved; } else merged.push(item);
       }
       bagRef.current = merged; setBag(merged); writeJson(BAG, merged);
-      localStorage.setItem(BAG_OWNER, userId);
-      if (here.length) saveRemote(merged);
+      if ((here.length || unsaved) && !(await saveNow(merged))) return;
 
-      const guestWishes = owner === userId ? [] : readJson<string[]>(WISH, []);
+      const guestWishes = returning ? [] : readJson<string[]>(WISH, []);
       if (guestWishes.length) {
         const list = await defaultList(db, userId);
         if (list) for (const product_id of guestWishes) await db.from("wishlist_items").upsert({ wishlist_id: list, product_id }, { ignoreDuplicates: true });
         writeJson(WISH, []);
       }
+      // Marked only once everything is saved: if the page closes halfway, the next one starts the join again.
+      localStorage.setItem(BAG_OWNER, userId);
       if (live) await refreshWishlist();
     })();
     return () => { live = false; };
-  }, [db, ready, userId, saveRemote, refreshWishlist]);
+  }, [db, ready, userId, saveNow, refreshWishlist]);
 
   const toggleWish = useCallback((id: string) => {
     if (wishBusy.current.has(id)) return;

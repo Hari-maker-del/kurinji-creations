@@ -3,9 +3,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { useStore } from "@/components/store-provider";
+import { accountLinks } from "./links";
 import { createClient } from "@/lib/supabase/client";
 
-export const accountLinks = [["/account/orders", "Orders", "Track, cancel, return or buy again"], ["/account/addresses", "Addresses", "Where we deliver"], ["/account/rewards", "Rewards", "Points, tier and referrals"], ["/account/notifications", "Notifications", "Updates and what we email you"], ["/account/reviews", "Reviews and questions", "What you have written"], ["/account/support", "Support", "Ask us anything"], ["/account/security", "Profile and security", "Name, mobile, password, delete account"]] as const;
 
 export function SignOut() {
   const router = useRouter(); const { toast } = useStore();

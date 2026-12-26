@@ -1,10 +1,12 @@
 "use client";
+import { useId } from "react";
 import { states } from "@/lib/schemas";
 import type { Address } from "@/lib/types";
 
 export function Field({ label, name, error, hint, className, ...input }: { label: string; name: string; error?: string; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
-  return <label className={`field ${className ?? ""}`}><span>{label}</span><input name={name} className="input" aria-invalid={error ? true : undefined} aria-describedby={error || hint ? `${name}-note` : undefined} {...input} />
-    {(error || hint) && <span id={`${name}-note`} className={error ? "font-medium text-alert" : "hint"}>{error ?? hint}</span>}</label>;
+  const id = useId();
+  return <div className={`field ${className ?? ""}`}><label htmlFor={id} className="label">{label}</label><input id={id} name={name} className="input" aria-invalid={error ? true : undefined} aria-describedby={error || hint ? `${id}-note` : undefined} {...input} />
+    {(error || hint) && <span id={`${id}-note`} className={error ? "font-medium text-alert" : "hint"}>{error ?? hint}</span>}</div>;
 }
 
 export function AddressFields({ value, errors, onPincode }: { value?: Partial<Address>; errors: Record<string, string>; onPincode?: (pin: string) => void }) {

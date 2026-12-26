@@ -64,14 +64,14 @@ export function CartView() {
                 <li key={key} className="flex gap-4 border-b py-5">
                   <Link href={`/products/${l.slug}`} className="relative h-[124px] w-[98px] shrink-0 overflow-hidden rounded-md bg-mist" aria-hidden tabIndex={-1}><Photo src={l.image} alt="" sizes="98px" /></Link>
                   <div className="min-w-0 flex-1">
-                    <Link href={`/products/${l.slug}`} className="font-medium leading-snug hover:underline">{l.name}</Link>
+                    <div className="flex items-start justify-between gap-1"><Link href={`/products/${l.slug}`} className="font-medium leading-snug hover:underline">{l.name}</Link>
+                      <button type="button" className="icon-btn -mr-3 -mt-2.5 text-slate" onClick={() => remove(key)} aria-label={`Remove ${l.name}`}><Trash2 size={19} /></button></div>
                     {l.variant_title && <p className="text-slate">{l.variant_title}</p>}
                     <Price price={l.unit_price_paise} mrp={l.mrp_paise} />
                     {problem && <p role="alert" className="font-medium text-alert">{problem.message}</p>}
                     <div className="mt-2 flex flex-wrap items-center gap-x-4">
                       <Stepper value={item?.quantity ?? l.quantity} max={Math.min(10, l.stock)} onChange={n => store.setQuantity(key, n)} name={l.name} />
                       <button type="button" className="tap link" onClick={() => store.setSaved(key, true)}>Save for later</button>
-                      <button type="button" className="icon-btn" onClick={() => remove(key)} aria-label={`Remove ${l.name}`}><Trash2 size={19} /></button>
                     </div>
                   </div>
                 </li>); })}</ul>

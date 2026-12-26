@@ -1,0 +1,25 @@
+import { expect, test, type Page } from "@playwright/test";
+import { addToBag, signIn } from "./helpers";
+
+const widths = [320, 360, 375, 390, 414, 430, 768, 1024, 1280, 1440];
+/** Nothing may scroll sideways, and every control must be big enough to tap. */
+async function check(page: Page, paths: string[]) {
+  for (const path of paths) {
+    const response = await page.goto(path);
+    expect(response!.status(), path).toBe(path === "/no-such-page" ? 404 : 200);
+    await expect(page.getByText("This page did not load"), path).toHaveCount(0);
+    await expect(page.locator("h1").first(), path).toBeVisible();
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${path} at ${width}`).toBeLessThanOrEqual(0);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("button,a.btn,a.icon-btn,a.chip,select,input:not([type=checkbox]):not([type=radio]):not([type=file]):not([hidden])")].filter(e => e.checkVisibility() && !e.closest(".sr-only") && !e.classList.contains("sr-only")).map(e => ({ t: (e.getAttribute("aria-label") || e.textContent || "").trim().slice(0, 40), h: Math.round(e.getBoundingClientRect().height) })).filter(x => x.h > 1 && x.h < 40));
+    expect(small, `small tap targets on ${path}`).toEqual([]);
+  }
+}
+test.describe.configure({ mode: "parallel" });
+test("home and lists", ({ page }) => check(page, ["/", "/shop", "/category/jewellery", "/categories", "/store/kurinji-creations"]));
+test("product, bag and checkout", async ({ page }) => { await addToBag(page, "blue-bloom-stud-earrings"); await check(page, ["/products/solitaire-ring", "/cart", "/checkout", "/compare", "/wishlist"]); });
+test("information pages", ({ page }) => check(page, ["/login", "/track", "/help", "/help/returns", "/about", "/sell", "/no-such-page"]));
+test("account", async ({ page }) => { await signIn(page, "shopper@demo.test"); await check(page, ["/account", "/account/orders", "/account/addresses", "/account/rewards", "/account/notifications", "/account/reviews", "/account/support", "/account/security"]); });

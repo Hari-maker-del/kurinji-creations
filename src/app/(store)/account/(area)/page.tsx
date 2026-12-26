@@ -4,7 +4,8 @@ import { ChevronRight } from "lucide-react";
 import { ForYou } from "@/components/for-you";
 import { OrderList, orderColumns, type OrderRow } from "@/components/order/list";
 import { requireViewer } from "@/lib/viewer";
-import { accountLinks, SignOut } from "./nav";
+import { accountLinks } from "./links";
+import { SignOut } from "./nav";
 export const metadata: Metadata = { title: "Your account" };
 export default async function Account() {
   const v = await requireViewer("/account");
