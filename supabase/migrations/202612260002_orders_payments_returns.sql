@@ -57,6 +57,8 @@ do $$ declare r record; begin
   for r in select c.conname from pg_constraint c where c.conrelid='public.store_orders'::regclass and c.contype='c' and pg_get_constraintdef(c.oid) ~ '\m(status|payment_status)\M' loop
     execute format('alter table public.store_orders drop constraint %I',r.conname); end loop;
 end $$;
+alter table public.store_orders drop constraint if exists store_orders_items_check;
+alter table public.store_orders add constraint store_orders_items_check check (jsonb_typeof(items)='array' and jsonb_array_length(items) between 1 and 50);
 alter table public.store_orders
   add column if not exists updated_at timestamptz not null default now(),
   add column user_id uuid references auth.users(id) on delete set null,
@@ -253,7 +255,7 @@ end $$;
 
 ---------------------------------------------------------------- loyalty
 alter table public.store_loyalty_ledger drop constraint if exists store_loyalty_ledger_event_type_check;
-alter table public.store_loyalty_ledger add constraint store_loyalty_ledger_event_type_check check (event_type in ('order_reward','admin_adjustment','redemption','redemption_release','refund_reversal','referral'));
+alter table public.store_loyalty_ledger add constraint store_loyalty_ledger_event_type_check check (event_type in ('order_reward','admin_adjustment','redemption','redemption_reserve','redemption_release','refund_reversal','referral'));
 create function public.phone10(p text) returns text language sql immutable set search_path='' as $$ select right(regexp_replace(coalesce(p,''),'\D','','g'),10) $$;
 create function public.loyalty_tier(p int) returns text language sql immutable set search_path='' as $$ select case when p>=3000 then 'platinum' when p>=1500 then 'gold' when p>=500 then 'silver' else 'bronze' end $$;
 create function public.add_points(p_account uuid,p_points int,p_kind text,p_order uuid,p_note text) returns void language plpgsql security definer set search_path='' as $$
@@ -263,7 +265,8 @@ begin
   insert into public.store_loyalty_ledger(account_id,order_id,points,event_type,description) values(p_account,p_order,p_points,p_kind,p_note);
 end $$;
 -- 10 points = Re 1, up to 20% of the order after promotions. The deduction is reversible until payment.
-create or replace function public.reserve_store_loyalty_points(p_order_id uuid,p_phone text,p_requested_points integer) returns table(points_redeemed integer,discount_paise integer)
+drop function if exists public.reserve_store_loyalty_points(uuid,text,integer);
+create function public.reserve_store_loyalty_points(p_order_id uuid,p_phone text,p_requested_points integer) returns table(points_redeemed integer,discount_paise integer)
 language plpgsql security definer set search_path='' as $$
 declare o public.store_orders%rowtype; a public.store_loyalty_accounts%rowtype; pts int;
 begin
@@ -272,7 +275,7 @@ begin
   if a.id is null then raise exception 'There are no reward points on this mobile number.'; end if;
   pts:=least(p_requested_points,a.points_balance,(o.subtotal_paise-coalesce(o.discount_paise,0))/50); pts:=pts-pts%10;
   if pts<10 then raise exception 'Redeem at least 10 points.'; end if;
-  insert into public.store_loyalty_redemptions(order_id,account_id,points,discount_paise) values(p_order_id,a.id,pts,pts*10);
+  insert into public.store_loyalty_redemptions(order_id,account_id,phone,points,discount_paise) values(p_order_id,a.id,a.phone,pts,pts*10);
   perform public.add_points(a.id,-pts,'redemption',p_order_id,'Used on order #'||o.order_number);
   update public.store_orders set loyalty_points_redeemed=pts,loyalty_discount_paise=pts*10,loyalty_redemption_status='reserved' where id=p_order_id;
   return query select pts,pts*10;

@@ -3,7 +3,7 @@
 Do these in order. Try everything on a separate Supabase project and Razorpay Test Mode first.
 
 1. **Back up the live database** (Supabase: Database, Backups; or `supabase db dump`). The project is paused at the time of writing, so it must be restored first.
-2. **Apply the migrations** with `supabase link` and `supabase db push`. Files `202612260001` to `202612260005` are new. Compare `supabase migration list` first: earlier files were applied by hand, so mark those as applied with `supabase migration repair --status applied <version>` instead of running them twice.
+2. **Apply the migrations.** Only `202612260001` to `202612260005` are new. The hosted project recorded the earlier ones under other version numbers, so before you ever use `supabase db push`, compare `supabase migration list` and mark the November files as applied with `supabase migration repair --status applied <version>`.
 3. **Set the variables in Vercel** (names in `.env.example`). Server-only values must never start with `NEXT_PUBLIC_`.
 4. **Supabase sign-in:** set the site address and `https://<domain>/auth/callback` as a redirect. Turn on Google and phone only when their providers are set up. Connect an email sender so confirmation emails arrive.
 5. **Razorpay:** follow [razorpay-setup.md](razorpay-setup.md).

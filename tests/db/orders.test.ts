@@ -18,6 +18,10 @@ test("a failed order leaves no stock, coupon or order behind", async () => {
   const p = await product({ stock_quantity: 5 }), few = await product({ stock_quantity: 1 });
   await expect(order([{ product_id: p.id, quantity: 1 }, { product_id: few.id, quantity: 2 }])).rejects.toThrow(/Only 1 left/); expect(await stock(p.id)).toBe(5);
 });
+test("a bag with 25 different items can be ordered", async () => {
+  const items = []; for (let i = 0; i < 25; i++) items.push({ product_id: (await product()).id, quantity: 1 });
+  expect((await itemsOf((await order(items)).id)).length).toBe(25);
+});
 test("prices come from the database, and a stale total is refused", async () => {
   const p = await product({ price_paise: 120000 }), o = await order([{ product_id: p.id, quantity: 1 }]);
   expect(o.total_paise).toBe(120000);
