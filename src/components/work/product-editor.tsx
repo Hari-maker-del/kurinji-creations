@@ -96,7 +96,7 @@ export function ProductEditor({ product: p, options, staff, sellerId, base, ai }
     } catch (e) { setError(errorText(e)); setBusy(""); }
   };
 
-  const block = "border-t py-7 first:border-0 first:pt-0"; const isDraft = !p || p.approval_status === "draft";
+  const block = "panel mb-4"; const isDraft = !p || p.approval_status === "draft";
   return <form ref={form} className="max-w-[860px]" onSubmit={e => { e.preventDefault(); void save(false); }}>
     <section className={block}><h2>Photos</h2><p className="mt-1 text-slate">Up to 10. The first one is the cover. Use daylight and a plain background.</p>
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">{pics.map((pic, i) => <li key={pic.src}><div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-mist">
@@ -112,7 +112,7 @@ export function ProductEditor({ product: p, options, staff, sellerId, base, ai }
       <button type="button" className="btn btn-line btn-sm mt-3" onClick={() => setVariants(v => [...v, { colour: "", size: "", sku: "", price: "", stock: "1" }])}><Plus size={18} aria-hidden />Add an option</button></section>
     <section className={block}><h2 className="mb-4">Details</h2><FormFields fields={details} /></section>
     <section className={block}><h2 className="mb-4">Selling</h2><FormFields fields={selling} /></section>
-    <div className="sticky bottom-[var(--bottom-nav)] z-20 -mx-[var(--gutter)] border-t bg-paper px-[var(--gutter)] py-3 lg:mx-0 lg:px-0">{error && <p role="alert" className="note note-bad mb-3">{error}</p>}
+    <div className="sticky bottom-[var(--bottom-nav)] z-20 -mx-[var(--gutter)] border-t bg-paper px-[var(--gutter)] py-3 lg:bottom-4 lg:mx-0 lg:rounded-xl lg:border lg:px-5 lg:shadow-lift">{error && <p role="alert" className="note note-bad mb-3">{error}</p>}
       <div className="flex gap-3"><button className="btn btn-main flex-1 sm:flex-none" disabled={Boolean(busy)}>{busy || (isDraft ? (staff ? "Publish product" : "Send for approval") : "Save changes")}</button>{isDraft && <button type="button" className="btn btn-line" disabled={Boolean(busy)} onClick={() => void save(true)}>Save draft</button>}</div></div>
   </form>;
 }

@@ -146,6 +146,27 @@
   .table td { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--color-line); vertical-align: top; }
   .table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+  /* Seller and staff pages: white panels on a soft ground, so each list or form reads as one thing. */
+  .panel, .rows, .work .table-wrap { background: var(--color-paper); border: 1px solid var(--color-line); border-radius: 12px; }
+  .panel { padding: 16px; }
+  @media (width >= 640px) { .panel { padding: 20px 22px; } }
+  .rows:empty { display: none; }
+  .rows > li + li { border-top: 1px solid var(--color-line); }
+  .rows > li:not(:has(> a:only-child)), .rows > li > a:only-child { padding-inline: 16px; }
+  .rows > li:first-child > a:only-child { border-radius: 11px 11px 0 0; }
+  .rows > li:last-child > a:only-child { border-radius: 0 0 11px 11px; }
+  .rows > li:only-child > a:only-child { border-radius: 11px; }
+  .rows > li > a:only-child:focus-visible { outline-offset: -3px; }
+  .panel .rows, .panel .table-wrap { border: 0; border-radius: 0; margin-inline: -16px; }
+  .panel .rows { border-top: 1px solid var(--color-line); }
+  @media (width >= 640px) { .panel .rows { margin-inline: -6px; } }
+  .work .table :is(th, td):first-child { padding-left: 16px; }
+  .work .table :is(th, td):last-child { padding-right: 16px; }
+  .work .table tbody tr:last-child td { border-bottom: 0; }
+  .work .table tbody tr:hover { background: var(--color-mist); }
+  .work .tag-plain { background: var(--color-petal); color: var(--color-sapphire-deep); }
+  .work main > div > .note:not([class*="note-"]) { background: var(--color-petal); }
+
   .prose { max-width: 68ch; }
   .prose h2 { margin: 1.8em 0 .5em; } .prose h3 { margin: 1.4em 0 .3em; }
   .prose p, .prose ul, .prose ol { margin: 0 0 1em; } .prose ul { list-style: disc; padding-left: 1.3em; } .prose ol { list-style: decimal; padding-left: 1.3em; } .prose li { margin-bottom: .35em; }
