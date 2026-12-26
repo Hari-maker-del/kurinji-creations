@@ -31,7 +31,7 @@ export function Header({ categories, announcement, photoSearch }: { categories: 
   const bare = path.startsWith("/checkout");
   if (bare) return <header className="border-b"><div className="wrap flex h-16 items-center justify-between"><Logo /><Link href="/cart" className="tap link">Back to bag</Link></div></header>;
   return <>
-    {announcement.text && (announcement.href
+    {announcement.text && (announcement.href?.startsWith("/")
       ? <Link href={announcement.href} className="block bg-ink px-4 py-2.5 text-center font-medium text-white">{announcement.text}</Link>
       : <p className="bg-ink px-4 py-2.5 text-center font-medium text-white">{announcement.text}</p>)}
     <header className="sticky top-0 z-40 border-b bg-paper">

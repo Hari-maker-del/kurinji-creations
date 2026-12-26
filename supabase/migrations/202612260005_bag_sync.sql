@@ -63,3 +63,20 @@ begin
 end $$;
 revoke all on function public.search_report(int) from public,anon;
 grant execute on function public.search_report(int) to authenticated,service_role;
+-- The exact cash a courier collects for one seller's parcel. Delivery and other charges go on one parcel only, so an order from two sellers never charges them twice.
+create function public.cash_to_collect(p_order uuid,p_seller uuid) returns int language plpgsql stable security definer set search_path='' as $$
+declare o public.store_orders%rowtype; net int; first_seller uuid;
+begin
+  if not (p_seller=public.my_seller_id() or public.has_perm('orders') or public.has_perm('logistics')) then raise exception 'You cannot see this order.' using errcode='42501'; end if;
+  select * into o from public.store_orders where id=p_order; if o.payment_method is distinct from 'cod' or o.payment_status<>'cod_due' then return 0; end if;
+  select coalesce(sum(net_paise) filter(where seller_id=p_seller),0),min(seller_id::text)::uuid into net,first_seller from public.store_order_items where order_id=p_order and status<>'cancelled';
+  return net+case when net>0 and first_seller=p_seller then coalesce(o.shipping_paise,0)+coalesce(o.cod_fee_paise,0)+coalesce(o.gift_wrap_paise,0) else 0 end;
+end $$;
+revoke all on function public.cash_to_collect(uuid,uuid) from public,anon;
+grant execute on function public.cash_to_collect(uuid,uuid) to authenticated,service_role;
+create or replace function public.seller_orders(p_status text[] default null,p_limit int default 100) returns jsonb language sql stable security definer set search_path='' as $$
+  select coalesce(jsonb_agg(x order by x->>'created_at' desc),'[]') from (
+    select jsonb_build_object('order_id',o.id,'order_number',o.order_number,'created_at',o.created_at,'payment_method',o.payment_method,'paid',o.payment_status in('paid','partially_refunded'),'name',o.customer_name,'phone',o.phone,'address',o.address,'note',o.customer_note,'gift_message',o.gift_message,'delivery_option',o.delivery_option,'collect_paise',public.cash_to_collect(o.id,public.my_seller_id()),
+      'items',jsonb_agg(to_jsonb(i)||jsonb_build_object('shipment',(select to_jsonb(s) from public.shipments s join public.shipment_items si on si.shipment_id=s.id where si.item_id=i.id)) order by i.name)) x
+    from public.store_order_items i join public.store_orders o on o.id=i.order_id
+    where i.seller_id=public.my_seller_id() and i.status<>'pending' and (p_status is null or i.status=any(p_status)) group by o.id order by o.created_at desc limit least(p_limit,200)) t $$;

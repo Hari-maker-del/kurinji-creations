@@ -14,6 +14,6 @@ export function DailyChart({ days }: { days: { day: string; paise: number; order
       {days.map((x, i) => <div key={x.day} className="flex h-full min-w-0 flex-1 items-end justify-center" onPointerEnter={() => setAt(i)} onPointerDown={() => setAt(i)}><span className={`block w-full max-w-6 rounded-t-[4px] ${i === shown ? "bg-sapphire-deep" : "bg-sapphire/65"}`} style={{ height: x.paise ? `max(3px, ${(x.paise / top) * 100}%)` : 0 }} /></div>)}
     </div>
     <div className="mt-1 flex justify-between text-slate"><span>{shortDay(days[0].day)}</span><span>{shortDay(days[days.length - 1].day)}</span></div>
-    <details className="mt-1"><summary className="tap link">See as a table</summary><div className="table-wrap max-h-80 overflow-y-auto"><table className="table"><thead><tr><th>Day</th><th className="num">Sales</th><th className="num">Orders</th></tr></thead><tbody>{[...days].reverse().map(x => <tr key={x.day}><td>{shortDay(x.day)}</td><td className="num">{money(x.paise)}</td><td className="num">{x.orders}</td></tr>)}</tbody></table></div></details>
+    <details className="mt-1"><summary className="tap link">See as a table</summary><div tabIndex={0} className="table-wrap max-h-80 overflow-y-auto"><table className="table"><thead><tr><th>Day</th><th className="num">Sales</th><th className="num">Orders</th></tr></thead><tbody>{[...days].reverse().map(x => <tr key={x.day}><td>{shortDay(x.day)}</td><td className="num">{money(x.paise)}</td><td className="num">{x.orders}</td></tr>)}</tbody></table></div></details>
   </figure>;
 }

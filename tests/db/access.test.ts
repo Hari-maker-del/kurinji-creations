@@ -66,3 +66,13 @@ test("ad clicks bill once per visitor per day and stop at the budget", async () 
   for (const v of ["visitor-aaaaaaaaaaaa", "visitor-aaaaaaaaaaaa", "visitor-bbbbbbbbbbbb", "visitor-cccccccccccc"]) await rpc(service, "record_ad_click", { p_id: id, p_visitor: v });
   const c = await row("ad_campaigns", id); expect([c.clicks, c.spent_paise, c.status]).toEqual([2, 10000, "ended"]);
 });
+test("a seller's commission, review note and the staff seller list stay private", async () => {
+  const shopper = (await newUser()).client, seller = await as("seller"), owner = await as("owner"), id = await sellerId();
+  for (const c of [anon, shopper]) { expect((await c.from("sellers").select("commission_bps,review_note")).error).toBeTruthy(); expect((await c.from("sellers").select("business_name").eq("id", id)).data).toHaveLength(1); }
+  await expect(rpc(seller, "list_sellers")).rejects.toThrow(/permission/); expect((await rpc(seller, "my_seller")).id).toBe(id); expect(await rpc(shopper, "my_seller")).toBeNull();
+  expect((await rpc(owner, "list_sellers", { p_id: id }))[0]).toMatchObject({ commission_bps: 1200, owner_email: "seller@demo.test" }); await expect(rpc(shopper, "search_report")).rejects.toThrow(/permission/);
+});
+test("marketing staff can change the announcement but no other setting", async () => {
+  const u = await newUser(); await sql.query("insert into staff_members(user_id,role) values($1,'product_manager')", [u.id]);
+  const set = (key: string, value: object) => u.client.from("store_settings").update({ value }).eq("key", key).select("key"); expect((await set("announcement", { text: "", href: "" })).data).toHaveLength(1); expect((await set("cod", { enabled: false })).data ?? []).toHaveLength(0);
+});

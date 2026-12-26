@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { WorkShell } from "@/components/work/shell";
 import { StoreProvider } from "@/components/store-provider";
 import { Logo } from "@/components/shell/logo";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 export type Counts = Record<"sellers_pending" | "products_pending" | "returns_open" | "refunds_open" | "tickets_open" | "reviews_held" | "to_ship" | "ads_pending" | "customers" | "sellers" | "low_stock", number>;
 export default async function Admin({ children }: { children: React.ReactNode }) {
   const v = await requireViewer("/admin");
-  if (!v.permissions.length) return <main className="wrap max-w-[620px] py-10"><Logo /><h1 className="mt-8">This area is for store staff</h1><p className="mt-2">You are signed in as {v.user.email ?? v.user.phone}. Ask the store owner to give this account a role.</p><a className="btn btn-main mt-5" href="/">Go to the store</a></main>;
+  if (!v.permissions.length) return <main className="wrap max-w-[620px] py-10"><Logo /><h1 className="mt-8">This area is for store staff</h1><p className="mt-2">You are signed in as {v.user.email ?? v.user.phone}. Ask the store owner to give this account a role.</p><Link className="btn btn-main mt-5" href="/">Go to the store</Link></main>;
   const [{ data }, { data: owner }] = await Promise.all([v.db.rpc("admin_counts"), v.db.from("store_admins").select("user_id").eq("user_id", v.user.id).maybeSingle()]); const n = (data ?? {}) as Partial<Counts>;
   const all: [string, string, string, string, number?][] = [
     ["Today", "", "/admin", "Overview"], ["Today", "orders logistics", "/admin/orders", "Orders", n.to_ship], ["Today", "orders", "/admin/returns", "Returns", n.returns_open], ["Today", "finance", "/admin/refunds", "Refunds", n.refunds_open], ["Today", "support", "/admin/support", "Support requests", n.tickets_open],
