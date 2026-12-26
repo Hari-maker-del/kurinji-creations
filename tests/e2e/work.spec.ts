@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addToBag, allowPay, db, fakeRazorpay, fillAddress, one, orderId, password, signIn } from "./helpers";
+import { addToBag, allowPay, db, fakeRazorpay, fillAddress, newPerson, one, orderId, signIn } from "./helpers";
 
 const confirmSheet = async (page: Page, text: string, button: string) => { const d = page.getByRole("dialog"); await d.locator("textarea,input").last().fill(text); await d.getByRole("button", { name: button }).click(); await expect(d).toHaveCount(0); };
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAACgAAAAyCAIAAACh0Q7HAAAAM0lEQVR42u3NMQ0AAAgDsAlDGHKQigwOmvRvputExGKxWCwWi8VisVgsFovFYrFYLP4cL6jNYNc6/ZsBAAAAAElFTkSuQmCC", "base64");
@@ -66,8 +66,7 @@ test("CSV upload reports bad lines and saves the good ones as drafts", async ({ 
 });
 
 test("a new seller applies, is approved and opens the portal", async ({ page }) => {
-  test.slow(); const email = `new-seller-${Date.now()}@demo.test`;
-  const made = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/admin/users`, { method: "POST", headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY!, Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ email, password, email_confirm: true }) }); expect(made.ok).toBe(true);
+  test.slow(); const email = await newPerson("new-seller");
   await signIn(page, email, "/seller"); await page.getByRole("button", { name: "Send for approval" }).click(); await expect(page.getByText("Enter your business or shop name.")).toBeVisible();
   const shop = `Loom ${Date.now()}`; for (const [l, v] of [["Business or shop name", shop], ["Contact person", "Asha"], ["Mobile number", "9876543210"], ["Email", email], ["PAN", "abcde1234f"], ["Name on the account", "Asha"], ["Account number", "123456789012"], ["IFSC", "SBIN0001234"], ["Full address", "5 Weaver Street, Erode"], ["PIN code", "638001"]] as const) await page.getByLabel(l, { exact: true }).fill(v);
   await page.getByLabel("PAN card").setInputFiles({ name: "pan.png", mimeType: "image/png", buffer: png }); await page.getByLabel(/My products are genuine/).check(); await page.getByRole("button", { name: "Send for approval" }).click(); await expect(page.getByRole("heading", { name: "We are checking your details" })).toBeVisible();
@@ -79,11 +78,9 @@ test("a new seller applies, is approved and opens the portal", async ({ page }) 
 });
 
 test("staff roles open only their own pages, and admin edits reach the store", async ({ page }) => {
-  test.slow(); await signIn(page, "owner@demo.test", "/admin/staff"); await page.getByLabel("Email of their store account").fill("shopper@demo.test"); await page.getByLabel("Role").selectOption("support"); await page.getByRole("button", { name: "Give role" }).click(); await expect(page.getByText("Role saved")).toBeVisible();
-  try {
-    const support = await as(page, "shopper@demo.test", "/admin/support"); await expect(support.getByRole("heading", { level: 1 })).toHaveText("Support requests");
-    await support.goto("/admin/refunds"); await expect(support).toHaveURL(/\/admin$/); await support.goto("/admin/staff"); await expect(support).toHaveURL(/\/admin$/); await support.context().close();
-  } finally { await db.query("delete from staff_members where user_id=(select id from auth.users where email='shopper@demo.test')"); }
+  test.slow(); const helper = await newPerson("helper"); await signIn(page, "owner@demo.test", "/admin/staff"); await page.getByLabel("Email of their store account").fill(helper); await page.getByLabel("Role").selectOption("support"); await page.getByRole("button", { name: "Give role" }).click(); await expect(page.getByText("Role saved")).toBeVisible();
+  const support = await as(page, helper, "/admin/support"); await expect(support.getByRole("heading", { level: 1 })).toHaveText("Support requests");
+  await support.goto("/admin/refunds"); await expect(support).toHaveURL(/\/admin$/); await support.goto("/admin/staff"); await expect(support).toHaveURL(/\/admin$/); await support.context().close();
   await page.goto("/admin/promotions"); const code = `T${Date.now()}`; await page.getByRole("button", { name: "Create a coupon" }).click(); await page.getByLabel("Code", { exact: true }).fill(code.toLowerCase()); await page.getByLabel("Type").selectOption("fixed"); await page.getByLabel("Amount (% or ₹)").fill("50"); await page.getByRole("button", { name: "Save coupon" }).click(); await expect(page.getByText("Coupon saved")).toBeVisible();
   expect(await one("select discount_type,discount_value,funded_by,scope from promo_codes where code=$1", [code])).toEqual({ discount_type: "fixed", discount_value: 5000, funded_by: "platform", scope: "all" }); await db.query("delete from promo_codes where code=$1", [code]);
   await page.goto("/admin/delivery"); await page.getByRole("button", { name: "Add an area" }).click(); await page.getByLabel("PIN code starts with").fill("193"); await page.getByRole("button", { name: "Save", exact: true }).click(); await expect(page.getByText("193xxx")).toBeVisible();

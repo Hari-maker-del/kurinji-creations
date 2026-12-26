@@ -106,7 +106,7 @@ test("couriers collect the full total of a two-seller cash order, with charges o
   const seller = await as("seller"), owner = await as("owner"), sid = await sellerId(), house = (await sql.query("select id from sellers where is_house")).rows[0].id;
   const a = await product({ seller_id: sid, price_paise: 20000 }), b = await product({ price_paise: 30000 }), o = await order([{ product_id: a.id, quantity: 1 }, { product_id: b.id, quantity: 1 }], { payment_method: "cod" });
   const mine = await rpc(seller, "cash_to_collect", { p_order: o.id, p_seller: sid }), other = await rpc(owner, "cash_to_collect", { p_order: o.id, p_seller: house });
-  expect(mine + other).toBe((await row("store_orders", o.id)).total_paise); expect([20000, 30000]).toContain(Math.min(mine, other));
+  expect(mine + other).toBe((await row("store_orders", o.id)).total_paise); expect([mine > 20000, other > 30000].filter(Boolean)).toHaveLength(1);
   await expect(rpc(seller, "cash_to_collect", { p_order: o.id, p_seller: house })).rejects.toThrow(/cannot see/);
   expect((await rpc(seller, "seller_orders")).find((x: any) => x.order_id === o.id).collect_paise).toBe(mine);
 });

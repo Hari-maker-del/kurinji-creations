@@ -40,3 +40,9 @@ export const orderId = (page: Page) => /\/(?:order|orders)\/([0-9a-f-]{36})/.exe
 export async function deliver(order: string) {
   for (const s of ["packed", "shipped", "delivered"]) await db.query("update store_order_items set status=$2,delivered_at=case when $2='delivered' then now() end where order_id=$1", [order, s]);
 }
+/** A fresh account, so tests that change a person's role or shop do not disturb the shared demo people. */
+export async function newPerson(kind: string) {
+  const email = `${kind}-${Date.now()}@demo.test`; const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+  const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/admin/users`, { method: "POST", headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify({ email, password, email_confirm: true }) });
+  expect(res.ok).toBe(true); return email;
+}
