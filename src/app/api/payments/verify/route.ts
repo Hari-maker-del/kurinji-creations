@@ -1,61 +1,22 @@
-import { NextResponse } from "next/server";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { z } from "zod";
+import { HttpError, json, rateLimit, route } from "@/lib/api";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendOrderNotification } from "@/lib/notifications/order-email";
+import { confirmPayment } from "@/lib/payments/confirm";
+import { razorpay } from "@/lib/payments/razorpay";
 
-export const runtime = "nodejs";
-export async function POST(request: Request) {
-  try {
-    const keyId = process.env.RAZORPAY_KEY_ID;
-    const keySecret = process.env.RAZORPAY_KEY_SECRET;
-    if (!keyId || !keySecret || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      return NextResponse.json({ error: "Payment verification is not configured." }, { status: 503 });
-    }
-    const body = await request.json();
-    const orderId = String(body.orderId ?? "");
-    const razorpayOrderId = String(body.razorpayOrderId ?? "");
-    const paymentId = String(body.razorpayPaymentId ?? "");
-    const signature = String(body.razorpaySignature ?? "");
-    if (!orderId || !razorpayOrderId || !paymentId || !/^[a-f0-9]{64}$/i.test(signature)) {
-      return NextResponse.json({ error: "Invalid payment verification details." }, { status: 400 });
-    }
+const schema = z.object({ order: z.uuid(), razorpay_order_id: z.string().min(5).max(60), razorpay_payment_id: z.string().min(5).max(60), razorpay_signature: z.string().length(64) });
 
-    // Verify the signature before treating this request as already processed.
-    const expected = createHmac("sha256", keySecret).update(razorpayOrderId + "|" + paymentId).digest();
-    const received = Buffer.from(signature, "hex");
-    if (received.length !== expected.length || !timingSafeEqual(expected, received)) {
-      return NextResponse.json({ error: "Payment signature did not match." }, { status: 400 });
-    }
-
-    const admin = createAdminClient();
-    const { data: order, error } = await admin.from("store_orders")
-      .select("id,order_number,subtotal_paise,discount_paise,loyalty_discount_paise,razorpay_order_id,payment_status")
-      .eq("id", orderId).maybeSingle();
-    if (error || !order || order.razorpay_order_id !== razorpayOrderId) {
-      return NextResponse.json({ error: "Order could not be verified." }, { status: 404 });
-    }
-
-    const paymentResponse = await fetch("https://api.razorpay.com/v1/payments/" + encodeURIComponent(paymentId), {
-      headers: { Authorization: "Basic " + Buffer.from(keyId + ":" + keySecret).toString("base64") },
-      cache: "no-store"
-    });
-    const payment = await paymentResponse.json();
-    if (!paymentResponse.ok || payment.order_id !== razorpayOrderId || payment.amount !== (order.subtotal_paise - Number((order as any).discount_paise ?? 0) - Number((order as any).loyalty_discount_paise ?? 0)) ||
-        payment.currency !== "INR" || payment.status !== "captured") {
-      return NextResponse.json({ error: "Payment is not captured yet. Please wait and refresh your order status." }, { status: 409 });
-    }
-
-    // Atomic RPC validates stock, deducts it once, and marks the order paid/confirmed.
-    const { data: processed, error: stockError } = await admin.rpc("confirm_paid_order_and_decrement_stock", {
-      p_order_id: order.id, p_payment_id: paymentId, p_signature: signature
-    });
-    if (stockError || processed !== true) {
-      await admin.rpc("release_promo_usage_for_order", { p_order_id: order.id });
-      return NextResponse.json({ error: "Payment received; order confirmation is being reconciled." }, { status: 500 });
-    }
-    try { await sendOrderNotification(admin, order.id, "payment_confirmed"); } catch { /* Do not fail payment verification because of email delivery. */ }
-    return NextResponse.json({ success: true, orderNumber: order.order_number, alreadyPaid: order.payment_status === "paid" });
-  } catch {
-    return NextResponse.json({ error: "Unable to verify this payment. Please contact the store." }, { status: 500 });
-  }
-}
+/** The browser says the payment worked. That is checked twice: the gateway's signature, then the gateway itself. */
+export const POST = route(async request => {
+  const b = schema.parse(await request.json());
+  await rateLimit(request, "verify", 30, 600);
+  if (!razorpay.verifySignature({ orderRef: b.razorpay_order_id, paymentId: b.razorpay_payment_id, signature: b.razorpay_signature })) throw new HttpError(400, "This payment could not be verified.");
+  const admin = createAdminClient();
+  const { data: order } = await admin.from("store_orders").select("id,access_token,total_paise,subtotal_paise,discount_paise,loyalty_discount_paise,razorpay_order_id").eq("id", b.order).eq("razorpay_order_id", b.razorpay_order_id).maybeSingle();
+  if (!order) throw new HttpError(404, "We could not find this order.");
+  const payment = await razorpay.getPayment(b.razorpay_payment_id);
+  if (payment.orderRef !== b.razorpay_order_id) throw new HttpError(400, "This payment belongs to another order.");
+  const result = await confirmPayment(admin, order, payment, b.razorpay_signature);
+  if (!result.ok) throw new HttpError(409, "The bank has not finished this payment yet. Your order page updates as soon as it does.");
+  return json({ ok: true, token: order.access_token });
+});

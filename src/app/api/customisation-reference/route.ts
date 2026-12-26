@@ -1,25 +1,20 @@
-import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { HttpError, json, rateLimit, route } from "@/lib/api";
 
-export const runtime = "nodejs";
-export async function POST(request: Request) {
-  try {
-    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return NextResponse.json({error:"Reference uploads are temporarily unavailable."},{status:503});
-    const form = await request.formData();
-    const file = form.get("file");
-    if (!(file instanceof File)) return NextResponse.json({error:"Choose an image first."},{status:400});
-    const allowed = new Set(["image/jpeg","image/png","image/webp"]);
-    if (!allowed.has(file.type) || file.size > 5 * 1024 * 1024) return NextResponse.json({error:"Use a JPG, PNG or WebP image up to 5 MB."},{status:400});
-    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-    const path = new Date().toISOString().slice(0,10) + "/" + randomUUID() + "." + ext;
-    const admin = createAdminClient();
-    const {error:uploadError} = await admin.storage.from("customisation-references").upload(path, file, {contentType:file.type,upsert:false});
-    if (uploadError) return NextResponse.json({error:"Could not upload the reference image. Please try again."},{status:500});
-    const {data:signed,error:signedError} = await admin.storage.from("customisation-references").createSignedUrl(path,60*60*24*30);
-    if (signedError || !signed?.signedUrl) return NextResponse.json({error:"Image uploaded but its preview link could not be created."},{status:500});
-    return NextResponse.json({path,url:signed.signedUrl});
-  } catch {
-    return NextResponse.json({error:"Unable to upload this image."},{status:500});
-  }
-}
+const types: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+
+/** A shopper's reference photo for a custom piece. The bucket is private; the order note carries a 30-day link. */
+export const POST = route(async request => {
+  await rateLimit(request, "reference-photo", 10, 3600);
+  const file = (await request.formData()).get("file");
+  if (!(file instanceof File)) throw new HttpError(400, "Choose a photo first.");
+  if (!types[file.type] || file.size > 5 * 1024 * 1024) throw new HttpError(400, "Use a JPG, PNG or WebP photo up to 5 MB.");
+  const path = `${new Date().toISOString().slice(0, 10)}/${randomUUID()}.${types[file.type]}`;
+  const bucket = createAdminClient().storage.from("customisation-references");
+  const { error } = await bucket.upload(path, file, { contentType: file.type });
+  if (error) throw new HttpError(502, "The photo could not be uploaded. Please try again.");
+  const { data } = await bucket.createSignedUrl(path, 60 * 60 * 24 * 30);
+  if (!data) throw new HttpError(502, "The photo was uploaded but could not be linked. Please try again.");
+  return json({ url: data.signedUrl });
+});

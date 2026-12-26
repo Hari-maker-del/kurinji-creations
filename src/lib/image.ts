@@ -1,0 +1,16 @@
+/** Shrinks a camera photo in the browser before upload, which also drops its location data. */
+export async function shrinkImage(file: File, max = 1600): Promise<File> {
+  if (!file.type.startsWith("image/")) throw new Error("Choose a photo (JPG, PNG or WebP).");
+  let bitmap: ImageBitmap;
+  try { bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch { throw new Error("This photo format cannot be read. Save it as JPG and try again."); }
+  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, "image/webp", 0.85));
+  if (!blob) throw new Error("This photo could not be prepared.");
+  const ext = blob.type === "image/webp" ? "webp" : "png"; // Safari has no WebP encoder and falls back to PNG
+  if (ext === "png") { const jpg = await new Promise<Blob | null>(done => canvas.toBlob(done, "image/jpeg", 0.88)); if (jpg) return new File([jpg], "photo.jpg", { type: "image/jpeg" }); }
+  return new File([blob], `photo.${ext}`, { type: blob.type });
+}

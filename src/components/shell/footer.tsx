@@ -1,0 +1,50 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { brand, whatsappLink } from "@/lib/brand";
+import type { CategoryNode } from "@/lib/types";
+import { useStore } from "../store-provider";
+import { Logo } from "./logo";
+
+export function Footer({ categories }: { categories: CategoryNode[] }) {
+  const path = usePathname();
+  const { toast } = useStore();
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (path.startsWith("/checkout")) return null;
+  const subscribe = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true);
+    const res = await fetch("/api/newsletter", { method: "POST", body: JSON.stringify({ email }) });
+    const data = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (!res.ok) { toast(data.error ?? "Your email could not be saved.", { bad: true }); return; }
+    setEmail(""); toast("You are on the list");
+  };
+  const groups: [string, [string, string][]][] = [
+    ["Shop", [...categories.map(c => [c.name, `/category/${c.slug}`] as [string, string]), ["Offers", "/shop?deals=1&sort=discount"]]],
+    ["Help", [["Track an order", "/track"], ["Returns and refunds", "/help/returns"], ["Delivery", "/help/delivery"], ["Help centre", "/help"], ["Contact support", "/account/support"]]],
+    ["Kurinji", [["Our story", "/about"], ["Sell with us", "/sell"], ["Privacy", "/help/privacy"], ["Terms", "/help/terms"]]],
+  ];
+  return (
+    <footer className="mt-16 bg-ink pb-[calc(var(--bottom-nav)+var(--buy-bar,0px)+24px)] text-white lg:pb-10">
+      <div className="wrap grid gap-10 pt-10 lg:grid-cols-[1.4fr_2fr] lg:pt-14">
+        <div className="max-w-md">
+          <Logo dark />
+          <p className="mt-3 text-[#c9cfdb]">{brand.tagline}.</p>
+          <form onSubmit={subscribe} className="mt-6">
+            <label className="field"><span>New arrivals and offers, by email</span>
+              <span className="flex gap-2"><input className="input min-w-0 flex-1 text-ink" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="Your email" autoComplete="email" /><button className="btn bg-white text-ink hover:bg-petal" disabled={busy}>Sign up</button></span>
+            </label>
+          </form>
+          <p className="mt-5 flex gap-6"><a className="tap underline underline-offset-4" href={whatsappLink()} target="_blank" rel="noreferrer">WhatsApp</a><a className="tap underline underline-offset-4" href={brand.instagram} target="_blank" rel="noreferrer">Instagram</a></p>
+        </div>
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+          {groups.map(([title, links]) => <nav key={title} aria-label={title}><h2 className="mb-1 text-[1.1rem]">{title}</h2><ul>{links.map(([label, href]) => <li key={label}><Link href={href} className="tap text-[#dfe3ec] hover:text-white hover:underline">{label}</Link></li>)}</ul></nav>)}
+        </div>
+      </div>
+      <p className="wrap mt-10 text-[.95rem] text-[#a9b2c8]">© {new Date().getFullYear()} {brand.name}. All prices include taxes.</p>
+    </footer>
+  );
+}

@@ -1,29 +1,23 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { brand } from "@/lib/brand";
+import { ServiceWorker } from "@/components/shell/service-worker";
 
 export const metadata: Metadata = {
-  title: "Kurinji Creations | Luxury Jewellery House",
-  description: "Kurinji Creations — a luxury jewellery house for handcrafted and personalised jewellery.",
-  applicationName: "Kurinji Creations",
-  verification: {
-    google: "xW5wWg01CH9ZW2vRRp03KUCm4L78W4vtl7uutqOwjOU",
-  },
-  icons: {
-    icon: "/brand/IMG-20261119-WA0000.jpg.jpeg",
-    apple: "/brand/IMG-20261119-WA0000.jpg.jpeg",
-  },
+  metadataBase: new URL(brand.siteUrl),
+  title: { default: `${brand.name}: jewellery and accessories`, template: `%s | ${brand.name}` },
+  description: `${brand.tagline}. Earrings, necklaces, bags, watches and more, delivered across India.`,
+  applicationName: brand.name,
+  verification: { google: "xW5wWg01CH9ZW2vRRp03KUCm4L78W4vtl7uutqOwjOU" },
+  icons: { apple: "/icons/apple-180.png" },
+  appleWebApp: { capable: true, title: brand.short, statusBarStyle: "default" },
+  openGraph: { siteName: brand.name, type: "website", locale: "en_IN", images: [{ url: "/brand/share.png", width: 1200, height: 630 }] },
+  twitter: { card: "summary_large_image" },
+  formatDetection: { telephone: false },
 };
 
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  themeColor: "#f7f4ef",
-};
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#10183a" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang="en">
-      <body>{children}</body>
-    </html>
-  );
+  return <html lang="en-IN"><body>{children}<ServiceWorker /></body></html>;
 }

@@ -335,7 +335,7 @@ begin
   end if;
   insert into public.store_orders(user_id,customer_name,phone,email,address,shipping_address,customer_note,items,subtotal_paise,discount_paise,coupon_code,shipping_paise,cod_fee_paise,gift_wrap_paise,gift_message,total_paise,payment_method,
     delivery_option,estimate_min,estimate_max,status,payment_status,stock_held,hold_expires_at,idempotency_key,referral_code,referrer_account_id)
-  values(p_user,trim(a->>'name'),public.phone10(a->>'phone'),nullif(trim(a->>'email'),''),concat_ws(E'\n',a->>'line1',nullif(a->>'line2',''),(a->>'city')||', '||(a->>'state')||' '||(a->>'pincode')),a,nullif(left(trim(p->>'note'),500),''),
+  values(p_user,trim(a->>'name'),public.phone10(a->>'phone'),nullif(trim(a->>'email'),''),concat_ws(E'\n',a->>'line1',nullif(a->>'line2',''),(a->>'city')||', '||(a->>'state')||' '||(a->>'pincode')),a,nullif(left(trim(p->>'note'),2500),''),
     (select jsonb_agg(jsonb_build_object('product_id',x->>'product_id','variant_id',x->>'variant_id','name',concat_ws(' - ',x->>'name',x->>'variant_title'),'quantity',(x->>'quantity')::int,'unit_price_paise',(x->>'unit_price_paise')::int)) from jsonb_array_elements(q->'lines') x),
     (q->>'subtotal_paise')::int,(q->>'discount_paise')::int,q->>'coupon',(q->>'shipping_paise')::int,(q->>'cod_fee_paise')::int,(q->>'gift_wrap_paise')::int,nullif(left(trim(p->>'gift_message'),300),''),(q->>'total_paise')::int,method,
     case when p->>'delivery'='express' and (q->>'express_available')::boolean then 'express' else 'standard' end,(q->'delivery'->>'min_date')::date,(q->'delivery'->>'max_date')::date,

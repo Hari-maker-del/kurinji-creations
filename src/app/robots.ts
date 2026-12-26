@@ -1,9 +1,5 @@
 import type { MetadataRoute } from "next";
-
+import { brand } from "@/lib/brand";
 export default function robots(): MetadataRoute.Robots {
-  const base = "https://kurinji-creations.vercel.app";
-  return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/checkout", "/order-success"] },
-    sitemap: `${base}/sitemap.xml`,
-  };
+  return { rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/seller", "/account", "/api/", "/cart", "/checkout", "/order/", "/login", "/wishlist/shared"] }, sitemap: `${brand.siteUrl}/sitemap.xml` };
 }

@@ -17,8 +17,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const { data: { user } } = await auth.auth.getUser();
     if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
     const admin = createAdminClient();
-    const { data: adminRow } = await admin.from("store_admins").select("user_id").eq("user_id", user.id).maybeSingle();
-    if (!adminRow) return NextResponse.json({ error: "Store administrator access required." }, { status: 403 });
+    const { data: allowedHere } = await auth.rpc("has_perm", { p: "orders" });
+    if (!allowedHere) return NextResponse.json({ error: "Your role does not allow this." }, { status: 403 });
 
     const { id } = await context.params;
     const body = await request.json();
@@ -26,6 +26,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (!/^[0-9a-f-]{36}$/i.test(id) || !allowed.includes(status)) {
       return NextResponse.json({ error: "Invalid order or status." }, { status: 400 });
     }
+    // Orders placed since the marketplace launch move item by item, with stock, refunds and seller earnings attached.
+    const { count } = await admin.from("store_order_items").select("id", { count: "exact", head: true }).eq("order_id", id);
+    if (count) return NextResponse.json({ error: "Update this order from Admin, Orders. It is tracked item by item." }, { status: 409 });
     const { data: order, error } = await admin.from("store_orders").update({ status })
       .eq("id", id).select("id,order_number,status").single();
     if (error || !order) return NextResponse.json({ error: "Unable to update order status." }, { status: 500 });

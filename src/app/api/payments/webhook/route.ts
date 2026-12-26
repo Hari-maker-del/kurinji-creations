@@ -1,68 +1,41 @@
-import { NextResponse } from "next/server";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { json } from "@/lib/api";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendOrderNotification } from "@/lib/notifications/order-email";
+import { confirmPayment } from "@/lib/payments/confirm";
+import { hmacMatches } from "@/lib/payments/razorpay";
 
-export const runtime = "nodejs";
+/** Razorpay calls this even if the shopper closes the browser. A 5xx makes Razorpay retry; every step is safe to repeat. */
 export async function POST(request: Request) {
   const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
-  if (!secret || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    return NextResponse.json({ error: "Webhook is not configured." }, { status: 503 });
-  }
-  const rawBody = await request.text();
-  const signature = request.headers.get("x-razorpay-signature") ?? "";
-  if (!/^[a-f0-9]{64}$/i.test(signature)) {
-    return NextResponse.json({ error: "Invalid webhook signature." }, { status: 400 });
-  }
-  const expected = createHmac("sha256", secret).update(rawBody).digest();
-  const received = Buffer.from(signature, "hex");
-  if (received.length !== expected.length || !timingSafeEqual(expected, received)) {
-    return NextResponse.json({ error: "Webhook signature verification failed." }, { status: 400 });
-  }
-
+  if (!secret) return json({ error: "Webhook is not configured." }, 503);
+  const raw = await request.text();
+  if (!hmacMatches(secret, raw, request.headers.get("x-razorpay-signature") ?? "")) return json({ error: "Invalid signature." }, 400);
+  let event;
+  try { event = JSON.parse(raw); } catch { return json({ error: "Invalid body." }, 400); }
   try {
-    const event = JSON.parse(rawBody);
-    if (event.event === "payment.failed") {
-      const failedPayment = event.payload?.payment?.entity;
-      if (failedPayment?.order_id) {
-        const admin = createAdminClient();
-        const { data: failedOrder } = await admin.from("store_orders").select("id,razorpay_order_id").eq("razorpay_order_id", failedPayment.order_id).maybeSingle();
-        if (failedOrder) await admin.rpc("release_store_loyalty_redemption", { p_order_id: failedOrder.id, p_razorpay_order_id: failedOrder.razorpay_order_id });
-      }
-      return NextResponse.json({ received: true });
-    }
-    if (event.event !== "payment.captured" && event.event !== "order.paid") {
-      return NextResponse.json({ received: true });
-    }
-    const payment = event.payload?.payment?.entity;
-    const orderEntity = event.payload?.order?.entity;
-    const razorpayOrderId = payment?.order_id ?? orderEntity?.id;
-    const paymentId = payment?.id;
-    if (!razorpayOrderId || !paymentId || payment?.status !== "captured" || payment?.currency !== "INR") {
-      return NextResponse.json({ received: true });
-    }
-
     const admin = createAdminClient();
-    const { data: storeOrder, error: orderError } = await admin.from("store_orders")
-      .select("id,subtotal_paise,discount_paise,loyalty_discount_paise,payment_status")
-      .eq("razorpay_order_id", razorpayOrderId).maybeSingle();
-    if (orderError) return NextResponse.json({ error: "Could not retrieve order." }, { status: 500 });
-    if (!storeOrder) return NextResponse.json({ received: true });
-    if (payment.amount !== (storeOrder.subtotal_paise - Number(storeOrder.discount_paise ?? 0) - Number((storeOrder as any).loyalty_discount_paise ?? 0))) {
-      return NextResponse.json({ error: "Payment amount mismatch." }, { status: 400 });
-    }
+    const payment = event.payload?.payment?.entity, refund = event.payload?.refund?.entity;
 
-    // Same atomic stock RPC as browser verification. Its adjustment ledger makes retries idempotent.
-    const { data: processed, error: stockError } = await admin.rpc("confirm_paid_order_and_decrement_stock", {
-      p_order_id: storeOrder.id, p_payment_id: paymentId, p_signature: null
-    });
-    if (stockError || processed !== true) {
-      await admin.rpc("release_promo_usage_for_order", { p_order_id: storeOrder.id });
-      return NextResponse.json({ error: "Could not reconcile payment and inventory." }, { status: 500 });
+    if (event.event === "refund.processed" || event.event === "refund.failed") {
+      const id = refund?.notes?.refund_id;
+      if (typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)) {
+        const { error } = await admin.rpc("settle_refund", { p_id: id, p_ok: event.event === "refund.processed", p_ref: refund.id, p_error: event.event === "refund.failed" ? "The bank rejected the refund" : null });
+        if (error) throw error;
+      }
+      return json({ received: true });
     }
-    try { await sendOrderNotification(admin, storeOrder.id, "payment_confirmed"); } catch { /* Webhook retries must not be caused by email outages. */ }
-    return NextResponse.json({ received: true });
-  } catch {
-    return NextResponse.json({ error: "Invalid webhook payload." }, { status: 400 });
-  }
+    if (!payment?.order_id) return json({ received: true });
+    const { data: order, error } = await admin.from("store_orders").select("id,total_paise,subtotal_paise,discount_paise,loyalty_discount_paise,payment_status").eq("razorpay_order_id", payment.order_id).maybeSingle();
+    if (error) throw error;
+    if (!order) return json({ received: true });
+
+    if (event.event === "payment.failed") {
+      // The stock stays held until the payment window closes, so the shopper can try another method.
+      await admin.from("payment_transactions").upsert({ order_id: order.id, provider: "razorpay", kind: "failed", provider_ref: payment.id, amount_paise: payment.amount, detail: String(payment.error_description ?? "").slice(0, 300) }, { onConflict: "provider,kind,provider_ref", ignoreDuplicates: true });
+      await admin.from("store_orders").update({ payment_status: "failed" }).eq("id", order.id).eq("payment_status", "pending");
+    } else if (event.event === "payment.captured" || event.event === "order.paid") {
+      const result = await confirmPayment(admin, order, { id: payment.id, orderRef: payment.order_id, amount: payment.amount, currency: payment.currency, status: payment.status }, null);
+      if (!result.ok && result.reason === "amount") { console.error("payment amount does not match order", order.id, payment.id); return json({ error: "Amount mismatch." }, 400); }
+    }
+    return json({ received: true });
+  } catch (e) { console.error("webhook:", e); return json({ error: "Not processed." }, 500); }
 }

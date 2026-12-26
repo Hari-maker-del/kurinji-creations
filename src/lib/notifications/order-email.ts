@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { brand } from "@/lib/brand";
+import { money, statusLabel } from "@/lib/format";
 
 type NotificationEvent = "order_received" | "payment_confirmed" | "order_confirmed" | "order_processing" | "order_shipped" | "order_delivered" | "order_cancelled";
 
@@ -18,7 +20,7 @@ function escapeHtml(value: unknown) {
 
 export async function sendOrderNotification(admin: SupabaseClient, orderId: string, eventType: NotificationEvent, retryEventId?: string) {
   const { data: order, error: orderError } = await admin.from("store_orders")
-    .select("id,order_number,customer_name,email,phone,items,subtotal_paise,discount_paise,loyalty_discount_paise,status,payment_status")
+    .select("id,order_number,customer_name,email,phone,items,subtotal_paise,discount_paise,loyalty_discount_paise,total_paise,status,payment_status,payment_method,access_token,user_id")
     .eq("id", orderId).maybeSingle();
   if (orderError || !order) throw new Error("Could not load order for customer notification.");
 
@@ -53,6 +55,14 @@ export async function sendOrderNotification(admin: SupabaseClient, orderId: stri
     return { sent: false, skipped: true };
   }
 
+  if (order.user_id && ["order_processing", "order_shipped", "order_delivered"].includes(eventType)) {
+    const { data: prefs } = await admin.from("notification_preferences").select("email_orders").eq("user_id", order.user_id).maybeSingle();
+    if (prefs?.email_orders === false) {
+      await admin.from("store_notification_events").update({ delivery_status: "skipped", error_message: "The customer turned off delivery emails." }).eq("id", eventId);
+      return { sent: false, skipped: true };
+    }
+  }
+
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM_EMAIL;
   if (!apiKey || !from) {
@@ -62,9 +72,10 @@ export async function sendOrderNotification(admin: SupabaseClient, orderId: stri
 
   const content = copy[eventType];
   const items = Array.isArray(order.items) ? order.items : [];
-  const itemRows = items.map((item: any) => `<tr><td style="padding:8px 0;border-bottom:1px solid #e8e8e8">${escapeHtml(item.name)} × ${escapeHtml(item.quantity)}</td><td align="right" style="padding:8px 0;border-bottom:1px solid #e8e8e8">${(Number(item.unit_price_paise || 0) * Number(item.quantity || 0) / 100).toLocaleString("en-IN", { style: "currency", currency: "INR" })}</td></tr>`).join("");
-  const total = (Number(order.subtotal_paise || 0) - Number(order.discount_paise || 0) - Number(order.loyalty_discount_paise || 0)) / 100;
-  const html = `<div style="margin:0;background:#f6f7f9;padding:32px 12px;font-family:Arial,sans-serif;color:#202633"><div style="max-width:560px;margin:auto;background:#fff;border:1px solid #e6e8ed;border-radius:16px;padding:28px"><p style="letter-spacing:3px;font-size:11px;color:#b47b35;font-weight:bold">KURINJI CREATIONS</p><h1 style="font-size:24px">${content.heading}</h1><p>Hello ${escapeHtml(order.customer_name)},</p><p>${content.message}</p><p style="padding:12px;background:#f7f7f8;border-radius:8px"><b>Order #${escapeHtml(order.order_number)}</b><br/>Status: ${escapeHtml(order.status)} · Payment: ${escapeHtml(order.payment_status)}</p><h3>Order summary</h3><table style="width:100%;border-collapse:collapse">${itemRows}<tr><td style="padding-top:14px"><b>Total</b></td><td align="right" style="padding-top:14px"><b>${total.toLocaleString("en-IN", { style: "currency", currency: "INR" })}</b></td></tr></table><p style="margin-top:28px;color:#687080;font-size:13px">With care,<br/>Kurinji Creations</p></div></div>`;
+  const itemRows = items.map((item: { name: string; variant?: string; quantity: number; unit_price_paise: number }) => `<tr><td style="padding:10px 0;border-bottom:1px solid #dde2ec">${escapeHtml(item.name)}${item.quantity > 1 ? ` × ${escapeHtml(item.quantity)}` : ""}</td><td align="right" style="padding:10px 0;border-bottom:1px solid #dde2ec">${money(item.unit_price_paise * item.quantity)}</td></tr>`).join("");
+  const total = order.total_paise ?? order.subtotal_paise - (order.discount_paise ?? 0) - (order.loyalty_discount_paise ?? 0);
+  const link = `${brand.siteUrl}/order/${order.id}?token=${order.access_token}`;
+  const html = `<div style="background:#f3f5fa;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#10183a"><div style="max-width:560px;margin:auto;background:#ffffff;border-radius:12px;padding:28px"><p style="margin:0 0 20px;font-family:Georgia,serif;font-size:22px"><img src="${brand.siteUrl}/icons/icon-192.png" width="40" height="40" alt="" style="vertical-align:middle;margin-right:10px;border-radius:8px">${brand.name}</p><h1 style="font-size:24px;line-height:1.2;margin:0 0 12px">${content.heading}</h1><p>Hello ${escapeHtml(order.customer_name)},</p><p>${content.message}</p><p style="background:#ebe9f9;border-radius:8px;padding:12px 14px"><b>Order #${escapeHtml(order.order_number)}</b><br>${escapeHtml(statusLabel(order.status))}, ${escapeHtml(statusLabel(order.payment_status)).toLowerCase()}</p><table style="width:100%;border-collapse:collapse;font-size:16px">${itemRows}<tr><td style="padding-top:14px"><b>Total</b></td><td align="right" style="padding-top:14px"><b>${money(total)}</b></td></tr></table><p style="margin:24px 0"><a href="${link}" style="display:inline-block;background:#1f3fa8;color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 22px;border-radius:10px">View your order</a></p><p style="color:#525c78;font-size:14px">Anyone with this link can see the order, so please do not forward it. Need help? Reply on WhatsApp: +${brand.whatsapp}.</p></div></div>`;
 
   try {
     const response = await fetch("https://api.resend.com/emails", {
