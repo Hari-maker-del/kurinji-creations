@@ -3,14 +3,13 @@ import { CategoryArt } from "./category-art";
 
 /** An icon inside a petal, for pages that have nothing to list yet. */
 export function PetalIcon({ icon: Icon }: { icon: LucideIcon }) {
-  return <span className="petal grid w-24 place-items-center !bg-petal pt-3 text-sapphire-deep" aria-hidden><Icon size={34} strokeWidth={1.6} /></span>;
+  return <span className="petal-block w-24" aria-hidden><span className="petal grid place-items-center !bg-petal pt-3 text-sapphire-deep"><Icon size={34} strokeWidth={1.6} /></span></span>;
 }
 
 /** Three petals fanned like the logo, each with a drawing. Decoration only. */
 export function PetalTrio({ slugs, className = "", tone = "!bg-petal" }: { slugs: [string, string, string]; className?: string; tone?: string }) {
-  const turn = ["origin-bottom-right -rotate-[14deg] translate-x-[7%]", "z-10 mb-[9%]", "origin-bottom-left -translate-x-[7%] rotate-[14deg]"];
-  return <div aria-hidden className={`grid grid-cols-[1fr_1.35fr_1fr] items-end ${className}`}>{slugs.map((slug, i) =>
-    <span key={slug} className={`petal grid place-items-center pt-[14%] ${tone} ${turn[i]}`}><CategoryArt slug={slug} className="w-[56%]" /></span>)}</div>;
+  return <div aria-hidden data-tilt="12" className={className}><div className="bloom">{slugs.map(slug =>
+    <span key={slug} className="petal-block"><span className={`petal grid place-items-center pt-[14%] ${tone}`}><CategoryArt slug={slug} className="w-[56%]" /></span></span>)}</div></div>;
 }
 
 /** The kurinji flower, drawn from the same petal as everything else. */

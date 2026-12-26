@@ -37,17 +37,22 @@ export function ProductCard({ product: p, list = false, quick = !list, priority 
   const router = useRouter();
   const wished = wishlist.includes(p.id);
   const adClick = p.campaign_id ? () => { navigator.sendBeacon("/api/ads/click", JSON.stringify({ campaign: p.campaign_id, visitor: visitor() })); } : undefined;
+  const heart = <button type="button" onClick={() => toggleWish(p.id)} aria-pressed={wished} aria-label={`${wished ? "Remove" : "Save"} ${p.name} ${wished ? "from" : "to"} wishlist`}
+        className={`icon-btn absolute z-10 ${list ? "right-0 top-0" : "right-1 top-1 h-12 w-12 hover:!bg-white"}`}>
+        <Heart size={22} className={wished ? "pop fill-violet text-violet" : list ? "" : "fill-white/80"} />
+      </button>;
   return (
-    <article className={`group relative min-w-0 ${list ? "grid grid-cols-[112px_1fr] gap-4 sm:grid-cols-[180px_1fr]" : ""}`}>
-      <div className="relative aspect-[4/5] overflow-hidden rounded-md bg-mist">
-       <Link href={`/products/${p.slug}`} onClick={adClick} className="absolute inset-0" tabIndex={-1} aria-hidden>
+    <article data-tilt="8" className={`stage group relative min-w-0 ${list ? "grid grid-cols-[112px_1fr] gap-4 sm:grid-cols-[180px_1fr]" : ""}`}>
+      <div className="tile relative z-[1] aspect-[4/5] rounded-lg bg-mist">
+       <Link href={`/products/${p.slug}`} onClick={adClick} className="face" tabIndex={-1} aria-hidden>
         <Photo src={p.images[0]} alt="" sizes={list ? "180px" : sizes} priority={priority} />
         {/* A second look on devices with a mouse. It is only downloaded there, because it stays hidden elsewhere. */}
         {p.images[1] && <span className="absolute inset-0 hidden opacity-0 transition-opacity duration-200 group-hover:opacity-100 [@media(hover:hover)]:block"><Photo src={p.images[1]} alt="" sizes={list ? "180px" : sizes} /></span>}
         {p.stock === 0 && <span className="absolute inset-x-0 bottom-0 bg-ink/85 py-1.5 text-center text-[.95rem] font-medium text-white">Sold out</span>}
        </Link>
        {p.stock > 0 && quick && <button type="button" aria-label={p.has_variants ? `Choose options for ${p.name}` : `Put ${p.name} in your bag`} onClick={() => p.has_variants ? router.push(`/products/${p.slug}`) : addToBag({ product_id: p.id, photo: p.images[0], name: p.name })}
-        className="icon-btn absolute bottom-1.5 right-1.5 z-10 bg-white text-sapphire shadow-[0_1px_5px_rgb(16_24_58/.16)] hover:!bg-sapphire hover:text-white"><ShoppingBag size={19} /></button>}
+        className="icon-btn absolute bottom-2 right-2 z-10 bg-white text-sapphire shadow-[0_2px_0_#cdd4e2,0_6px_9px_-2px_rgb(16_24_58/.35)] hover:!bg-sapphire hover:text-white"><ShoppingBag size={19} /></button>}
+       {!list && heart}
       </div>
       <div className={list ? "py-1 pr-11" : "pt-2.5"}>
         {p.campaign_id && <span className="text-[.86rem] text-slate">Sponsored</span>}
@@ -59,10 +64,7 @@ export function ProductCard({ product: p, list = false, quick = !list, priority 
         <Rating rating={p.rating} count={p.ratings} />
         {p.stock > 0 && p.stock <= 3 && <p className="text-[.92rem] font-medium text-amber">Only {p.stock} left</p>}
       </div>
-      <button type="button" onClick={() => toggleWish(p.id)} aria-pressed={wished} aria-label={`${wished ? "Remove" : "Save"} ${p.name} ${wished ? "from" : "to"} wishlist`}
-        className={`icon-btn absolute z-10 ${list ? "right-0 top-0" : "right-1.5 top-1.5 hover:!bg-white"}`}>
-        <Heart size={22} className={wished ? "pop fill-violet text-violet" : list ? "" : "fill-white/80"} />
-      </button>
+      {list && heart}
     </article>
   );
 }

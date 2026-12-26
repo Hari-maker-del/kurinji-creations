@@ -80,7 +80,7 @@ export function BottomNav() {
     { href: "/account", label: "Account", icon: UserIcon, on: path.startsWith("/account") || path === "/login" },
   ];
   return (
-    <nav aria-label="Main" className="no-print fixed inset-x-0 bottom-0 z-40 border-t bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav aria-label="Main" className="no-print fixed inset-x-0 bottom-0 z-40 border-t bg-paper shadow-[0_-8px_20px_-10px_rgb(16_24_58/.22)] pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="grid grid-cols-5">
         {tabs.map(({ href, label, icon: Icon, on, n }) => (
           <li key={href}><Link href={href} aria-current={on ? "page" : undefined} className="flex h-[59px] flex-col items-center justify-center gap-0.5 text-[.86rem] text-slate aria-[current]:font-semibold aria-[current]:text-sapphire">

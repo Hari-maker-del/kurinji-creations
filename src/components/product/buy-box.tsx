@@ -134,7 +134,7 @@ export function BuyBox({ product: p, variants }: { product: Product; variants: V
     </form>
     <p className="mt-3 flex flex-wrap gap-x-6"><a className="tap link gap-2" target="_blank" rel="noreferrer" href={whatsappLink(`Hello Kurinji Creations, I have a question about ${p.name}.`)}><MessageCircle size={18} aria-hidden />Ask on WhatsApp</a><Link className="tap link" href="#questions">Ask the seller</Link></p>
 
-    {bar && <div className="no-print fixed inset-x-0 z-30 border-t bg-paper" style={{ bottom: "var(--bottom-nav)" }}>
+    {bar && <div className="no-print fixed inset-x-0 z-30 border-t bg-paper shadow-[0_-8px_20px_-10px_rgb(16_24_58/.22)]" style={{ bottom: "var(--bottom-nav)" }}>
       <div className="wrap flex h-[71px] items-center gap-3">
         <div className="hidden min-w-0 flex-1 sm:block"><p className="truncate font-medium">{p.name}</p><p className="font-semibold tabular-nums">{money(price)}</p></div>
         <div className="grid w-full grid-cols-2 gap-3 sm:w-[360px]">{actions}</div>

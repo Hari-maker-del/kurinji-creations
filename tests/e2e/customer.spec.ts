@@ -113,3 +113,21 @@ test("quick add from a list, undo a removal, and buying always in reach on a pro
   await page.getByRole("button", { name: "Remove Beaded bracelet" }).click(); await expect(page.getByText("Nothing here yet")).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click(); await expect(page.getByRole("link", { name: "Beaded bracelet" })).toBeVisible();
 });
+
+test("cards turn towards the pointer, their buttons still work, and reduced motion keeps them still", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/category/jewellery");
+  await page.waitForLoadState("networkidle");
+  const tile = page.locator("article .tile").first(), turn = () => tile.evaluate(t => getComputedStyle(t).getPropertyValue("--ry").trim());
+  const box = (await tile.boundingBox())!;
+  await page.mouse.move(box.x + box.width * .9, box.y + box.height * .5);
+  await expect.poll(async () => parseFloat(await turn())).toBeGreaterThan(3);
+  await tile.getByRole("button", { name: /to wishlist/ }).click();
+  await expect(tile.getByRole("button", { name: /from wishlist/ })).toBeVisible();
+  await expect(page).toHaveURL(/category/);
+  await page.mouse.move(2, 2);
+  await expect.poll(async () => parseFloat(await turn()) || 0).toBe(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  expect(await tile.evaluate(t => [getComputedStyle(t).transform, getComputedStyle(t).rotate])).toEqual(["none", "none"]);
+});

@@ -15,9 +15,9 @@ export function Gallery({ images, name }: { images: { src: string; alt: string }
   return (
     <section aria-label="Photos" className="min-w-0 lg:sticky lg:top-[150px] lg:self-start">
       <div className="relative -mx-[var(--gutter)] lg:mx-0">
-        <div ref={track} onScroll={e => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} className="flex snap-x snap-mandatory overflow-x-auto bg-mist [scrollbar-width:none] lg:rounded-lg">
+        <div ref={track} onScroll={e => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} className="flex snap-x snap-mandatory overflow-x-auto bg-mist [perspective:1200px] [scrollbar-width:none] lg:rounded-lg lg:shadow-[0_3px_0_#cdd4e2,0_24px_28px_-20px_rgb(16_24_58/.45)]">
           {images.map((image, i) => (
-            <button type="button" key={image.src} onClick={() => { setBig(false); setZoom(true); }} className="relative aspect-square w-full shrink-0 snap-center lg:aspect-[5/6] lg:cursor-zoom-in" aria-label={`Open photo ${i + 1} of ${images.length}`}>
+            <button type="button" key={image.src} onClick={() => { setBig(false); setZoom(true); }} className="turn relative aspect-square w-full shrink-0 snap-center lg:aspect-[5/6] lg:cursor-zoom-in" aria-label={`Open photo ${i + 1} of ${images.length}`}>
               <Photo src={image.src} alt={image.alt} sizes="(max-width: 1024px) 100vw, 680px" priority={i === 0} />
             </button>
           ))}

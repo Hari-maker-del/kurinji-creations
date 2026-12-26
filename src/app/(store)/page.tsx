@@ -20,22 +20,21 @@ type Petal = { src?: string; slug?: string; href: string; name: string };
 function Hero({ photos, deals, open }: { photos: Petal[]; deals: boolean; open: boolean }) {
   // The logo's flower, with products as its petals. Until there are three photos the petals carry drawings.
   const petals: Petal[] = photos.length >= 3 ? photos.slice(0, 3) : ["earrings", "necklaces", "handbags"].map(slug => ({ slug, href: `/category/${slug}`, name: slug }));
-  const turn = ["origin-bottom-right -rotate-[14deg] translate-x-[7%]", "z-10 mb-[9%]", "origin-bottom-left -translate-x-[7%] rotate-[14deg]"];
   return (
-    <section className="overflow-hidden bg-ink text-white">
-      <div className="wrap grid items-center gap-6 pb-8 pt-6 lg:grid-cols-[1fr_1.15fr] lg:gap-10 lg:py-14">
+    <section data-tilt="12" className="overflow-clip bg-ink text-white">
+      <div className="wrap grid items-center gap-10 pb-8 pt-6 lg:grid-cols-[1fr_1.15fr] lg:gap-10 lg:pb-18 lg:pt-12">
         <div className="order-2 lg:order-1">
           <h1 className="max-w-[15ch] text-[clamp(2rem,1.4rem+2.8vw,3.7rem)]">Jewellery, bags and small things made to be kept</h1>
           <p className="mt-3 max-w-[46ch] text-[1.08rem] text-[#c9cfdb]">Pieces from our own studio and independent Indian makers, delivered to your door.</p>
           <div className="mt-5 flex flex-wrap gap-3">
-            {open ? <Link href="/shop?sort=newest" className="btn bg-white text-ink hover:bg-petal">Shop new arrivals</Link> : <Link href="/categories" className="btn bg-white text-ink hover:bg-petal">Browse categories</Link>}
-            {deals && <Link href="/shop?deals=1&sort=discount" className="btn border-white/60 hover:bg-white/10">See offers</Link>}
+            {open ? <Link href="/shop?sort=newest" className="btn btn-light">Shop new arrivals</Link> : <Link href="/categories" className="btn btn-light">Browse categories</Link>}
+            {deals && <Link href="/shop?deals=1&sort=discount" className="btn btn-dark">See offers</Link>}
           </div>
         </div>
-        <div className="order-1 mx-auto grid w-full max-w-[560px] grid-cols-[1fr_1.35fr_1fr] items-end lg:order-2 lg:max-w-none">
-          {petals.map((p, i) => (
-            <Link key={p.href} href={p.href} aria-label={p.name} className={`petal relative block ${turn[i]}`}>
-              {p.slug ? <span className="absolute inset-0 grid place-items-center pt-[14%]"><CategoryArt slug={p.slug} className="w-[56%]" /></span> : <Photo src={p.src} alt="" sizes="(max-width: 1024px) 45vw, 330px" priority />}
+        <div className="order-1 mx-auto bloom w-full max-w-[560px] lg:order-2 lg:max-w-none">
+          {petals.map(p => (
+            <Link key={p.href} href={p.href} aria-label={p.name} className="petal-block">
+              <span className="petal block">{p.slug ? <span className="absolute inset-0 grid place-items-center pt-[14%]"><CategoryArt slug={p.slug} className="w-[56%]" /></span> : <Photo src={p.src} alt="" sizes="(max-width: 1024px) 45vw, 330px" priority />}</span>
             </Link>
           ))}
         </div>
@@ -48,13 +47,13 @@ function Banners({ banners }: { banners: Banner[] }) {
   return (
     <section aria-label="Offers and stories" className="flex snap-x snap-mandatory overflow-x-auto bg-ink [scrollbar-width:none]">
       {banners.map((b, i) => (
-        <article key={b.id} className="w-full shrink-0 snap-start text-white">
+        <article key={b.id} data-tilt="7" className="stage w-full shrink-0 snap-start text-white">
           <div className="wrap grid items-center gap-6 px-0 lg:grid-cols-2 lg:gap-12 lg:px-[var(--gutter)] lg:py-10">
-            {b.image_url && <div className="relative aspect-[5/4] w-full overflow-hidden lg:order-2 lg:aspect-[4/3] lg:rounded-md"><Photo src={b.image_url} alt="" sizes="(max-width: 1024px) 100vw, 640px" priority={i === 0} /></div>}
+            {b.image_url && <div className="tile turn relative aspect-[5/4] w-full lg:order-2 lg:aspect-[4/3] lg:rounded-lg"><span className="face"><Photo src={b.image_url} alt="" sizes="(max-width: 1024px) 100vw, 640px" priority={i === 0} /></span></div>}
             <div className="px-[var(--gutter)] pb-8 pt-1 lg:px-0 lg:py-4">
               {i === 0 ? <h1 className="max-w-[18ch] text-[clamp(1.9rem,1.4rem+2.4vw,3.3rem)]">{b.title}</h1> : <h2 className="max-w-[18ch] text-[clamp(1.9rem,1.4rem+2.4vw,3.3rem)]">{b.title}</h2>}
               {b.body && <p className="mt-3 max-w-[46ch] text-[1.08rem] text-[#c9cfdb]">{b.body}</p>}
-              <Link href={b.href} className="btn mt-6 bg-white text-ink hover:bg-petal">{b.cta_label}</Link>
+              <Link href={b.href} className="btn btn-light mt-6">{b.cta_label}</Link>
             </div>
           </div>
         </article>
@@ -88,10 +87,10 @@ function Budgets({ products }: { products: Product[] }) {
   return (
     <section aria-labelledby="budgets">
       <h2 id="budgets" className="mb-4">Shop by budget</h2>
-      <ul className="grid gap-3 sm:grid-cols-3 sm:gap-5">
-        {steps.map(({ max, p }) => <li key={max}><Link href={`/shop?max=${max}`} className="group/b flex items-center justify-between overflow-hidden rounded-md bg-petal pl-5 hover:bg-petal-deep sm:pl-7">
+      <ul className="grid gap-8 pt-4 sm:grid-cols-3 sm:gap-5">
+        {steps.map(({ max, p }) => <li key={max}><Link href={`/shop?max=${max}`} className="group/b flex items-center slab justify-between pl-5 hover:bg-petal-deep sm:pl-7">
           <span className="leading-none"><span className="block font-medium">Under</span><span className="mt-1 block text-[2.1rem] font-semibold tabular-nums [font-stretch:86%] lg:text-[2.7rem]">{money(max * 100)}</span></span>
-          <span className="petal relative -mb-5 mr-4 mt-3 block w-[92px] !bg-white lg:mr-7 lg:w-[128px]"><Photo src={p.images[0]} alt="" sizes="128px" /></span>
+          <span className="petal-block -mt-6 mb-3 mr-4 w-[92px] transition-transform duration-200 group-hover/b:-translate-y-1.5 lg:mr-7 lg:w-[128px]"><span className="petal block !bg-white"><Photo src={p.images[0]} alt="" sizes="128px" /></span></span>
         </Link></li>)}
       </ul>
     </section>
@@ -133,9 +132,9 @@ export default async function Home() {
       {open && <Budgets products={all} />}
       {shelves.slice(2).map(s => <ShelfView key={s.id} shelf={s} />)}
       <ForYou />
-      <section className="grid items-center gap-5 overflow-hidden rounded-lg bg-petal p-6 sm:grid-cols-[1fr_auto] sm:p-9">
+      <section className="slab grid items-center gap-5 p-6 sm:grid-cols-[1fr_auto] sm:p-9">
         <div><h2>Make something people wear? Sell it here.</h2><p className="mt-2 max-w-[60ch]">List your products, ship from your own address and get paid to your bank account. We check every seller before they open.</p><Link href="/sell" className="btn btn-main mt-5">Start selling</Link></div>
-        <div className="hidden gap-2 sm:flex" aria-hidden>{["scrunchies", "brooches", "wallets"].map((slug, i) => <span key={slug} className={`petal grid w-24 place-items-center !bg-white pt-3 lg:w-32 ${i === 1 ? "-translate-y-3" : "translate-y-2"}`}><CategoryArt slug={slug} className="w-[56%]" /></span>)}</div>
+        <div className="hidden gap-2 sm:flex" aria-hidden>{["scrunchies", "brooches", "wallets"].map((slug, i) => <span key={slug} className={`petal-block w-24 lg:w-32 ${i === 1 ? "-translate-y-3" : "translate-y-2"}`}><span className="petal grid place-items-center !bg-white pt-3"><CategoryArt slug={slug} className="w-[56%]" /></span></span>)}</div>
       </section>
     </div>
   </>;

@@ -39,7 +39,7 @@ export function Footer({ categories }: { categories: CategoryNode[] }) {
           <p className="mt-3 text-[#c9cfdb]">{brand.tagline}.</p>
           <form onSubmit={subscribe} className="mt-6">
             <label className="field"><span>New arrivals and offers, by email</span>
-              <span className="flex gap-2"><input className="input min-w-0 flex-1 text-ink" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="Your email" autoComplete="email" /><button className="btn bg-white text-ink hover:bg-petal" disabled={busy}>Sign up</button></span>
+              <span className="flex gap-2"><input className="input min-w-0 flex-1 text-ink" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="Your email" autoComplete="email" /><button className="btn btn-light" disabled={busy}>Sign up</button></span>
             </label>
           </form>
           <p className="mt-5 flex gap-6"><a className="tap underline underline-offset-4" href={whatsappLink()} target="_blank" rel="noreferrer">WhatsApp</a><a className="tap underline underline-offset-4" href={brand.instagram} target="_blank" rel="noreferrer">Instagram</a></p>

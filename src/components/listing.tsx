@@ -37,7 +37,7 @@ export async function Listing({ params, fixed = {}, path, sponsoredIn }: { param
         <p className={`mb-4 hidden text-slate ${items.length ? "lg:block" : ""}`} aria-live="polite">{plural(result.total, "product")}</p>
         {items.length === 0 && !q && !narrowed ? (
           <div className="grid justify-items-center gap-3 py-10 text-center lg:col-span-2">
-            <span className="petal grid w-28 place-items-center !bg-petal pt-3"><CategoryArt slug={path.split("/").pop()!} className="w-16" /></span>
+            <span className="petal-block w-28"><span className="petal grid place-items-center !bg-petal pt-3"><CategoryArt slug={path.split("/").pop()!} className="w-16" /></span></span>
             <h2>Nothing here yet</h2>
             <p className="max-w-[42ch] text-slate">New pieces are added as makers list them. Have a look at the other categories.</p>
             <Link href="/categories" className="btn btn-main mt-2">See all categories</Link>
