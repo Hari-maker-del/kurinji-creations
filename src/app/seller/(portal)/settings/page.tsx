@@ -1,0 +1,15 @@
+import Link from "next/link";
+import { Documents } from "@/components/work/documents";
+import { Act, RowAct, RowForm, type FormField } from "@/components/work/kit";
+import { Head } from "@/components/work/ui";
+import { requireSeller } from "@/lib/viewer";
+export const metadata = { title: "Shop settings" };
+const place = (w?: Record<string, unknown>): FormField[] => [{ name: "name", label: "Name", required: true, maxLength: 60, value: w?.name }, { name: "phone", label: "Phone", type: "tel", maxLength: 15, value: w?.phone }, { name: "address", label: "Address", type: "textarea", required: true, maxLength: 400, value: w?.address }, { name: "pincode", label: "PIN code", required: true, maxLength: 6, value: w?.pincode }];
+export default async function Settings() {
+  const { db, seller } = await requireSeller(); const [{ data: d }, { data: places }, { data: docs }] = await Promise.all([db.from("seller_private").select("*").eq("seller_id", seller.id).maybeSingle(), db.from("warehouses").select("*").eq("seller_id", seller.id).order("created_at"), db.from("seller_documents").select("kind").eq("seller_id", seller.id)]);
+  return <><Head title="Shop settings"><Link className="btn btn-line" href={`/store/${seller.slug}`}>See your shop page</Link></Head>
+    <section className="border-t py-6"><h2>{seller.business_name}</h2><p className="my-2 max-w-[64ch]">{seller.about || "Tell shoppers what you make and how."}</p><Act label="Edit description" rpc="update_shop_about" done="Description saved" ask={{ name: "p_about", title: "About your shop", label: "Shown on your shop page", value: seller.about ?? "" }} /></section>
+    <section className="border-t py-6"><div className="flex items-center justify-between gap-3"><h2>Pickup places</h2><RowForm button="Add a place" title="Add a pickup place" table="warehouses" fields={place()} extra={{ seller_id: seller.id }} /></div><ul className="mt-2">{(places ?? []).map(w => <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 border-b py-3"><span className="min-w-0"><b>{w.name}</b> {!w.is_active && <span className="tag">Not in use</span>}<br />{w.address} {w.pincode}</span><span className="flex gap-5"><RowForm button="Edit" title="Edit place" table="warehouses" id={w.id} fields={place(w)} tone="link" /><RowAct label={w.is_active ? "Stop using" : "Use again"} table="warehouses" id={w.id} change={{ is_active: !w.is_active }} done="Saved" /></span></li>)}</ul></section>
+    <section className="border-t py-6"><h2>Tax and bank details</h2><dl className="mt-3 grid grid-cols-[120px_1fr] gap-y-2"><dt className="text-slate">PAN</dt><dd>{d?.pan}</dd><dt className="text-slate">GSTIN</dt><dd>{d?.gstin ?? "Not given"}</dd><dt className="text-slate">Bank</dt><dd>{d?.bank_holder}, account ending {d?.bank_account?.slice(-4)}, {d?.bank_ifsc}</dd></dl><p className="hint mt-3">To keep payouts safe, only our team can change these. <Link className="link" href="/account/support">Send a request</Link>.</p></section>
+    <section className="border-t py-6"><h2 className="mb-3">Documents</h2><Documents sellerId={seller.id} have={(docs ?? []).map(x => x.kind)} /></section></>;
+}

@@ -245,16 +245,18 @@ begin
     case when p_approve then 'Listing approved' else 'Listing needs changes' end,r.name||coalesce(': '||nullif(trim(p_note),''),''),'/seller/products/'||p_id);
 end $$;
 create function public.review_seller(p_id uuid,p_status text,p_note text default null,p_commission_bps integer default null) returns void language plpgsql security definer set search_path='' as $$
-declare s public.sellers%rowtype;
+declare s public.sellers%rowtype; was text;
 begin
   perform public.require_perm('sellers');
   if p_status not in('approved','rejected','suspended') then raise exception 'Unknown seller status.'; end if;
   if p_status<>'approved' and length(trim(coalesce(p_note,'')))<5 then raise exception 'Give the seller a reason.'; end if;
+  select status into was from public.sellers where id=p_id;
   update public.sellers set status=p_status,review_note=nullif(trim(p_note),''),commission_bps=coalesce(p_commission_bps,commission_bps),
     approved_at=case when p_status='approved' then coalesce(approved_at,now()) else approved_at end where id=p_id and not is_house returning * into s;
   if not found then raise exception 'Seller not found.'; end if;
   perform public.audit(p_status,'sellers',p_id::text,jsonb_build_object('note',p_note,'commission_bps',s.commission_bps));
-  perform public.notify_user(s.owner_user_id,'Seller account '||p_status,coalesce(nullif(trim(p_note),''),'You can start listing products now.'),'/seller');
+  if was is distinct from p_status then perform public.notify_user(s.owner_user_id,'Seller account '||p_status,coalesce(nullif(trim(p_note),''),'You can start listing products now.'),'/seller');
+  else perform public.notify_user(s.owner_user_id,'Your commission is now '||trim(to_char(s.commission_bps/100.0,'FM990.0#'),'.')||'%','It applies to new orders.','/seller/finance'); end if;
 end $$;
 
 ---------------------------------------------------------------- notifications

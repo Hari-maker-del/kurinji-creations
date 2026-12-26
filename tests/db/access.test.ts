@@ -3,7 +3,7 @@ import { anon, as, deliver, itemsOf, newUser, order, pay, product, row, rpc, sel
 afterAll(() => sql.end());
 test("only the listed functions can be called without signing in, and every table has row level security", async () => {
   const { rows } = await sql.query("select distinct proname from pg_proc where pronamespace='public'::regnamespace and has_function_privilege('anon',oid,'execute') order by 1");
-  expect(rows.map(r => r.proname)).toEqual(["can_edit_product", "check_pincode", "effective_price", "has_perm", "house_seller_id", "log_search", "make_slug", "my_permissions", "my_seller_id", "owns_order", "phone10", "product_card", "product_is_live", "recommend", "recommend_for", "search_products", "shared_wishlist", "sponsored", "suggest_search", "track_view", "trending_searches"].sort());
+  expect(rows.map(r => r.proname)).toEqual(["can_edit_product", "check_pincode", "effective_price", "has_perm", "house_seller_id", "log_search", "make_slug", "my_permissions", "my_seller_id", "owns_order", "phone10", "product_card", "product_is_live", "public_offers", "recommend", "recommend_for", "search_products", "shared_wishlist", "sponsored", "suggest_search", "track_view", "trending_searches"].sort());
   expect((await sql.query("select tablename from pg_tables where schemaname='public' and not rowsecurity")).rows).toEqual([]);
   const { rows: signedIn } = await sql.query("select proname from pg_proc where pronamespace='public'::regnamespace and has_function_privilege('authenticated',oid,'execute') and proname in('place_order','move_stock','add_points','notify_user','audit','settle_payment','confirm_paid_order_and_decrement_stock','claim_refund','price_cart')");
   expect(signedIn).toEqual([]);

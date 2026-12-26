@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@fontsource-variable/anek-tamil": "^6.0.0",
     "@fontsource/marcellus": "^6.0.0",
     "@supabase/ssr": "0.12.7",

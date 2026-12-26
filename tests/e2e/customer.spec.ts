@@ -73,7 +73,7 @@ test("signed-in shopper: bag merges, pay on delivery, cancel, return, review", a
   await expect(page.getByRole("button", { name: "Edit your review" })).toBeVisible();
   await page.getByRole("button", { name: "Return or exchange" }).click(); await page.getByRole("button", { name: "Send request" }).click();
   await expect(page.getByText(/^Return:/)).toBeVisible();
-  expect((await one("select status from return_requests r join store_order_items i on i.id=r.item_id where i.order_id=$1", [id])).status).toBe("requested");
+  expect((await one("select r.status from return_requests r join store_order_items i on i.id=r.item_id where i.order_id=$1", [id])).status).toBe("requested");
 });
 
 test("one shopper cannot open another person's order", async ({ page }) => {

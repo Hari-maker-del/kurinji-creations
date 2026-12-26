@@ -1,0 +1,12 @@
+import Link from "next/link";
+import { Status } from "@/components/status";
+import { Act } from "@/components/work/kit";
+import { Empty, Head, Tabs } from "@/components/work/ui";
+import { dayTime, money } from "@/lib/format";
+import { requirePermission } from "@/lib/viewer";
+export const metadata = { title: "Refunds" };
+export default async function Refunds({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+  const { show = "" } = await searchParams; const { db } = await requirePermission("finance"); const { data } = await db.from("refunds").select("*,store_orders(order_number,customer_name,phone,payment_method,razorpay_payment_id),store_order_items(name)").in("status", show === "done" ? ["processed"] : ["pending", "failed", "processing"]).order("created_at", { ascending: show !== "done" }).limit(100);
+  return <><Head title="Refunds" lead="Online payments go back through Razorpay. For pay on delivery, send the money yourself and enter the reference." /><Tabs base="/admin/refunds" now={show} tabs={[["", "To send"], ["done", "Sent"]]} />
+    {data?.length ? <ul className="border-t">{data.map(r => { const o = r.store_orders; const manual = o.payment_method === "cod" || !o.razorpay_payment_id; return <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-b py-4"><div className="min-w-0"><p><b>{money(r.amount_paise)}</b> to {o.customer_name}, <Link className="link" href={`/admin/orders/${r.order_id}`}>order #{o.order_number}</Link></p><p className="text-slate">{r.store_order_items?.name && `${r.store_order_items.name}. `}{r.reason}. {dayTime(r.created_at)}</p>{manual && show !== "done" && <p>Phone {o.phone}</p>}{r.error && <p className="text-alert">{r.error}</p>}{r.provider_ref && <p className="break-all text-slate">Reference {r.provider_ref}</p>}</div><div className="flex items-center gap-3"><Status value={r.status} />{["pending", "failed"].includes(r.status) && (manual ? <Act label="Record transfer" tone="main" url={`/api/admin/refunds/${r.id}`} done="Refund recorded" ask={{ name: "reference", title: `Refund ${money(r.amount_paise)}`, label: "Bank or UPI reference", required: true }} /> : <Act label="Send refund" tone="main" url={`/api/admin/refunds/${r.id}`} done="Refund sent" confirm={`Send ${money(r.amount_paise)} back to ${o.customer_name}?`} />)}</div></li>; })}</ul> : <Empty>{show ? "No refunds sent yet." : "No refunds to send."}</Empty>}</>;
+}

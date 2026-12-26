@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addToBag, signIn } from "./helpers";
+import { addToBag, one, signIn } from "./helpers";
 
 const widths = [320, 360, 375, 390, 414, 430, 768, 1024, 1280, 1440];
 /** Nothing may scroll sideways, and every control must be big enough to tap. */
@@ -23,3 +23,7 @@ test("home and lists", ({ page }) => check(page, ["/", "/shop", "/category/jewel
 test("product, bag and checkout", async ({ page }) => { await addToBag(page, "blue-bloom-stud-earrings"); await check(page, ["/products/solitaire-ring", "/cart", "/checkout", "/compare", "/wishlist"]); });
 test("information pages", ({ page }) => check(page, ["/login", "/track", "/help", "/help/returns", "/about", "/sell", "/no-such-page"]));
 test("account", async ({ page }) => { await signIn(page, "shopper@demo.test"); await check(page, ["/account", "/account/orders", "/account/addresses", "/account/rewards", "/account/notifications", "/account/reviews", "/account/support", "/account/security"]); });
+test("seller portal", async ({ page }) => { test.slow(); await signIn(page, "seller@demo.test", "/seller/dashboard"); const id = (await one("select p.id from products p join sellers s on s.id=p.seller_id where s.slug<>'kurinji-creations' order by p.name limit 1")).id; await check(page, ["dashboard", "orders", "orders?show=all", "returns", "products", "products/new", `products/${id}`, "products/import", "inventory", "questions", "questions?show=reviews", "promotions", "promotions?show=ads", "finance", "analytics", "settings"].map(p => `/seller/${p}`)); });
+test("admin: daily work", async ({ page }) => { test.slow(); await signIn(page, "owner@demo.test", "/admin"); const seller = (await one("select id from sellers where not is_house limit 1")).id; await check(page, ["/admin", ...["orders", "orders?show=ship", "returns", "refunds", "support", "products", "products/new", "categories", "inventory", "reviews", "reviews?show=questions", "sellers", `sellers/${seller}`].map(p => `/admin/${p}`)]); });
+test("admin: store and reports", async ({ page }) => { test.slow(); await signIn(page, "owner@demo.test", "/admin"); const seller = (await one("select id from sellers where not is_house limit 1")).id; await check(page, ["customers", "staff", "home", "promotions", "promotions?show=ads", "delivery", "settings", "analytics", "finance", `finance?seller=${seller}`, "audit"].map(p => `/admin/${p}`)); });
+test("seller application", async ({ page }) => { await signIn(page, "shopper@demo.test", "/seller"); await check(page, ["/seller"]); });

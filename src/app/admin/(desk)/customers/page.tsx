@@ -1,0 +1,10 @@
+import { Act } from "@/components/work/kit";
+import { Empty, Head, SearchForm } from "@/components/work/ui";
+import { day, money, plural } from "@/lib/format";
+import { requirePermission } from "@/lib/viewer";
+export const metadata = { title: "Customers" };
+type C = { id: string; email: string | null; phone: string | null; name: string | null; created_at: string; banned_until: string | null; orders: number; spent: number; staff_role: string | null };
+export default async function Customers({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const q = (await searchParams).q ?? ""; const { db } = await requirePermission("customers"); const { data } = await db.rpc("list_customers", { p_q: q || null }); const list = (data ?? []) as C[];
+  return <><Head title="Customers" lead="The newest 50 accounts, or search for one. Guest orders are in Orders." /><SearchForm base="/admin/customers" value={q} label="Name, email or phone" />{list.length ? <ul className="border-t">{list.map(c => { const blocked = c.banned_until && new Date(c.banned_until) > new Date(); return <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 border-b py-3"><div className="min-w-0"><p><b>{c.name || c.email || c.phone || "No name"}</b> {blocked && <span className="tag tag-bad">Blocked</span>} {c.staff_role && <span className="tag">Staff</span>}</p><p className="break-all text-slate">{[c.email, c.phone].filter(Boolean).join(", ")}</p><p className="text-slate">{plural(c.orders, "order")}, {money(c.spent)} spent, joined {day(c.created_at)}</p></div>{!c.staff_role && (blocked ? <Act label="Unblock" url={`/api/admin/customers/${c.id}`} body={{ blocked: false }} done="Account unblocked" /> : <Act label="Block" url={`/api/admin/customers/${c.id}`} body={{ blocked: true }} done="Account blocked" ask={{ name: "reason", title: "Block this account", label: "Reason. The person will not be able to sign in.", required: true }} />)}</li>; })}</ul> : <Empty>Nobody matches.</Empty>}</>;
+}

@@ -10,14 +10,28 @@ export const getViewer = cache(async () => {
   if (!user) return null;
   const [{ data: permissions }, { data: seller }] = await Promise.all([
     db.rpc("my_permissions"),
-    db.from("sellers").select("id,business_name,slug,status,review_note,about,commission_bps,is_house").eq("owner_user_id", user.id).maybeSingle(),
+    db.rpc("my_seller"),
   ]);
+  type Seller = { id: string; business_name: string; slug: string; status: "pending" | "approved" | "rejected" | "suspended"; review_note: string | null; about: string | null; commission_bps: number; is_house: boolean; rating_avg: number | null };
   const perms = (permissions ?? []) as string[];
-  return { db, user, seller, permissions: perms, can: (p: string) => perms.includes("*") || perms.includes(p), name: (user.user_metadata?.full_name as string) || "" };
+  return { db, user, seller: seller as Seller | null, permissions: perms, can: (p: string) => perms.includes("*") || perms.includes(p), name: (user.user_metadata?.full_name as string) || "" };
 });
 
 export async function requireViewer(next: string) {
   const viewer = await getViewer();
   if (!viewer) redirect(`/login?next=${encodeURIComponent(next)}`);
+  return viewer;
+}
+
+/** For seller pages: an approved shop, or back to the page that explains what is missing. */
+export async function requireSeller(next = "/seller") {
+  const viewer = await requireViewer(next);
+  if (viewer.seller?.status !== "approved") redirect("/seller");
+  return { ...viewer, seller: viewer.seller };
+}
+/** For admin pages: the page renders only for roles that hold one of the permissions. The database enforces the same rule. */
+export async function requirePermission(...any: string[]) {
+  const viewer = await requireViewer("/admin");
+  if (!any.some(viewer.can)) redirect("/admin");
   return viewer;
 }
