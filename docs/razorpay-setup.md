@@ -20,10 +20,10 @@ Do not prefix these with `NEXT_PUBLIC_`, commit their values, or share them in c
 3. Test successful, failed, cancelled and repeated payments.
 4. Confirm only captured payments are marked Paid in the owner dashboard.
 5. Configure a Razorpay webhook URL: `https://kurinji-creations.vercel.app/api/payments/webhook`.
-6. Subscribe to `payment.captured` and `order.paid`, set the webhook secret in `RAZORPAY_WEBHOOK_SECRET`, and test delivery. The endpoint verifies the webhook signature and reconciles captured payments.
+6. Subscribe to `payment.captured`, `order.paid`, `payment.failed`, `refund.processed` and `refund.failed`, set the webhook secret in `RAZORPAY_WEBHOOK_SECRET`, and test delivery. The endpoint verifies the webhook signature and reconciles captured payments.
 7. Switch to Live Mode keys only after merchant KYC, settlement details, policies, shipping/returns and test cases are complete.
 
 
 ## Current status
 
-Server-side order creation and payment verification endpoints are prepared. The customer-facing Checkout button and webhook reconciliation are not yet connected. Until those are complete, use the existing order enquiry / WhatsApp flow. This code does not enable live payments by itself.
+Checkout, signature checks, the webhook, retry of unpaid orders and refunds are connected in code and tested against a local stand-in. They have not run against Razorpay itself. Complete the checklist above in Test Mode before launch.
