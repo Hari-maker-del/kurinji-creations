@@ -166,6 +166,8 @@ create table public.search_synonyms (term text primary key check (term=lower(ter
 insert into public.search_synonyms values ('goggles','sunglasses'),('shades','sunglasses'),('specs','sunglasses'),('purse','handbags'),('hand bag','handbags'),('jhumka','earrings'),('jhumki','earrings'),('studs','earrings'),('jimikki','earrings'),('kolusu','anklets'),('payal','anklets'),('bangle','bracelets'),('kada','bracelets'),('mangalsutra','necklaces'),('neckpiece','necklaces'),('mobile cover','phone cases'),('phone cover','phone cases'),('mobile case','phone cases'),('back cover','phone cases'),('tempered glass','screen protectors'),('timepiece','watches'),('stole','scarves'),('dupatta','scarves'),('hairband','hair bands'),('jewelry','jewellery'),('keyring','keychains');
 create table public.search_log (id bigint generated always as identity primary key,term text not null,results int not null,created_at timestamptz not null default now());
 create index search_log_term_idx on public.search_log(created_at desc,term);
+-- Loads pg_trgm first: a role that is not a superuser may only name its settings once the library is loaded.
+do $$ begin perform extensions.word_similarity('a','b'); end $$;
 -- Returns matching ids with a relevance score. Exact words first, then close spellings.
 create function public.match_products(p_term text) returns table(id uuid,score double precision) language plpgsql stable security definer set search_path='' set pg_trgm.word_similarity_threshold=0.45 as $$
 declare t text:=lower(trim(regexp_replace(coalesce(p_term,''),'\s+',' ','g'))); syn text; tq tsquery;

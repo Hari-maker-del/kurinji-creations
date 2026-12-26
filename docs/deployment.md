@@ -2,8 +2,8 @@
 
 Do these in order. Try everything on a separate Supabase project and Razorpay Test Mode first.
 
-1. **Back up the live database** (Supabase: Database, Backups; or `supabase db dump`). The project is paused at the time of writing, so it must be restored first.
-2. **Apply the migrations.** Only `202612260001` to `202612260005` are new. The hosted project recorded the earlier ones under other version numbers, so before you ever use `supabase db push`, compare `supabase migration list` and mark the November files as applied with `supabase migration repair --status applied <version>`.
+1. **Database backup.** Done on 26 December 2026, before the update. Take a fresh one before any later change (Supabase: Database, Backups; or `supabase db dump`).
+2. **Database updates.** Done on 26 December 2026: the hosted project has `202612260001` to `202612260005`. It records every file under its own version number, so before you ever use `supabase db push`, compare `supabase migration list` and mark all existing files as applied with `supabase migration repair --status applied <version>`. Otherwise it tries to apply them again.
 3. **Set the variables in Vercel** (names in `.env.example`). Server-only values must never start with `NEXT_PUBLIC_`.
 4. **Supabase sign-in:** set the site address and `https://<domain>/auth/callback` as a redirect. Turn on Google and phone only when their providers are set up. Connect an email sender so confirmation emails arrive.
 5. **Razorpay:** follow [razorpay-setup.md](razorpay-setup.md).
@@ -19,7 +19,7 @@ Do these in order. Try everything on a separate Supabase project and Razorpay Te
 
 ## If something goes wrong
 
-- **Bad release:** in Vercel, promote the previous deployment. The new tables stay unused by the old code.
+- **Bad release:** in Vercel, promote the previous deployment. If that is a version from before the marketplace, its pages open but its checkout cannot save orders, because the database now accepts orders only from the server.
 - **Bad data:** restore the Supabase backup. A restore loses orders placed after it, so compare with Razorpay's payment list and re-send missing webhooks from the Razorpay dashboard.
 - **Practise a restore** to a spare project before launch, then every three months. Storage files (photos, seller documents) are not in the database backup: copy the buckets separately.
 - **Order says unpaid but money was taken:** open the payment in Razorpay and re-send its webhook. The order updates, or a refund is queued if it had expired.
