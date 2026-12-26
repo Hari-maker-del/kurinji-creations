@@ -1,0 +1,2 @@
+/** Dots shown beside colour names. A name that is not here is shown as text only. */
+export const swatch: Record<string, string> = { violet: "#6158bd", black: "#111", navy: "#1c2a5e", blue: "#2b62c9", brown: "#6b4226", green: "#2f7d4f", maroon: "#7a1f2e", rose: "#e3a1ad", tan: "#c79a6b", teal: "#1d7d80", white: "#fff", red: "#c2272d", gold: "#c9a227", silver: "#c0c5cf", pink: "#ee8fb0", yellow: "#efc72c", orange: "#e8792b", grey: "#8a8f9c", beige: "#e3d5bd", purple: "#7a3ea1" };

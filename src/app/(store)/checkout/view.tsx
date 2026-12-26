@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ChevronDown } from "lucide-react";
 import { AddressFields, Field } from "@/components/address-form";
 import { COUPON, CouponBox } from "@/components/coupon";
 import { Photo } from "@/components/photo";
 import { CUSTOM, type CustomRequest } from "@/components/product/buy-box";
 import { itemKey, readJson, useStore, writeJson } from "@/components/store-provider";
 import { Totals } from "@/components/totals";
-import { money, shortDay } from "@/lib/format";
+import { money, plural, shortDay } from "@/lib/format";
 import { pay } from "@/lib/razorpay-client";
 import { addressSchema, emailSchema, fieldErrors } from "@/lib/schemas";
 import { createClient } from "@/lib/supabase/client";
@@ -101,12 +102,18 @@ export function CheckoutView(p: Props) {
   const canPay = method === "cod" ? quote.cod_available : p.onlinePayments;
   const days = quote.delivery;
   const block = "border-t py-6 first:border-0 first:pt-2";
+  const lines = <ul>{quote.lines.map(l => <li key={itemKey(l)} className="flex gap-3 border-b py-3"><span className="relative h-[70px] w-14 shrink-0 overflow-hidden rounded bg-mist"><Photo src={l.image} alt="" sizes="56px" /></span><span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{l.name}</span><span className="text-slate">{[l.variant_title, `Quantity ${l.quantity}`].filter(Boolean).join(", ")}</span></span><span className="tabular-nums">{money(l.unit_price_paise * l.quantity)}</span></li>)}</ul>;
 
   return (
     <form ref={form} onSubmit={place} noValidate className="wrap max-w-[1140px] pb-32 pt-5 lg:pb-12">
       <h1>Checkout</h1>
       {!p.signedIn && <p className="mt-1">Checking out as a guest. <Link className="link" href="/login?next=/checkout">Sign in</Link> to use saved addresses and points.</p>}
-      <div className="mt-3 lg:grid lg:grid-cols-[minmax(0,1fr)_390px] lg:gap-14">
+      {/* On phones what is being bought sits one tap away at the top; the full bill stays at the end. */}
+      <details className="group/bill -mx-[var(--gutter)] mt-4 bg-mist px-[var(--gutter)] lg:hidden">
+        <summary className="flex min-h-14 list-none items-center gap-3 [&::-webkit-details-marker]:hidden"><span className="flex -space-x-3">{quote.lines.slice(0, 3).map(l => <span key={itemKey(l)} className="relative h-10 w-9 overflow-hidden rounded border-2 border-mist bg-paper"><Photo src={l.image} alt="" sizes="36px" /></span>)}</span><span className="font-medium">{plural(quote.count, "item")}</span><span className="ml-auto font-semibold tabular-nums">{money(total)}</span><ChevronDown size={20} className="transition-transform group-open/bill:rotate-180" aria-hidden /></summary>
+        <div className="pb-3">{lines}</div>
+      </details>
+      <div className="mt-5 lg:mt-3 lg:grid lg:grid-cols-[minmax(0,1fr)_390px] lg:gap-14">
         <div>
           <section className={block}><h2 className="mb-4">Contact</h2><Field label="Email" name="email" type="email" autoComplete="email" defaultValue={p.email} error={errors.email} hint="We send your order confirmation here" /></section>
           <section className={block}><h2 className="mb-4">Delivery address</h2>
@@ -132,8 +139,8 @@ export function CheckoutView(p: Props) {
           </section>
         </div>
         <aside className="border-t pt-6 lg:sticky lg:top-6 lg:self-start lg:border-0 lg:pt-2">
-          <h2 className="mb-3">Your order</h2>
-          <ul className="mb-5">{quote.lines.map(l => <li key={itemKey(l)} className="flex gap-3 border-b py-3"><span className="relative h-[70px] w-14 shrink-0 overflow-hidden rounded bg-mist"><Photo src={l.image} alt="" sizes="56px" /></span><span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{l.name}</span><span className="text-slate">{[l.variant_title, `Quantity ${l.quantity}`].filter(Boolean).join(", ")}</span></span><span className="tabular-nums">{money(l.unit_price_paise * l.quantity)}</span></li>)}</ul>
+          <h2 className="mb-3"><span className="lg:hidden">Total to pay</span><span className="hidden lg:inline">Your order</span></h2>
+          <div className="mb-5 hidden lg:block">{lines}</div>
           <Totals quote={quote} points={points * 10} busy={loading} />
           {quote.problems.filter(x => x.code !== "pincode").map(x => <p key={x.message} role="alert" className="note note-bad mt-3">{x.message} <Link href="/cart" className="link">Go to bag</Link></p>)}
           <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-paper px-[var(--gutter)] pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 lg:static lg:mt-6 lg:border-0 lg:p-0">

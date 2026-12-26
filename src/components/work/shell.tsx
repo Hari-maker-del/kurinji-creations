@@ -4,10 +4,12 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ExternalLink, Menu } from "lucide-react";
+import { ExternalLink, House, Menu, Package, ReceiptText, Tag, Boxes, MessageCircle, Truck, Undo2, type LucideIcon } from "lucide-react";
 import { Sheet } from "../sheet";
 
 export type NavGroup = { title: string; links: { href: string; label: string; count?: number }[] };
+
+const icons: Record<string, LucideIcon> = { Home: House, Overview: House, Orders: ReceiptText, Products: Tag, Stock: Boxes, Returns: Undo2, Refunds: Undo2, Support: MessageCircle, Delivery: Truck };
 
 /** The frame shared by the seller portal and store admin: a side list on desktop, a menu sheet and bottom bar on phones. */
 export function WorkShell({ title, home, groups, quick, children }: { title: string; home: string; groups: NavGroup[]; quick: { href: string; label: string }[]; children: React.ReactNode }) {
@@ -28,8 +30,8 @@ export function WorkShell({ title, home, groups, quick, children }: { title: str
       <main id="main" className="min-w-0 px-[var(--gutter)] pb-[calc(var(--bottom-nav)+48px)] pt-5 lg:pt-7"><div className="mx-auto max-w-[1180px]">{children}</div></main>
     </div>
     <nav aria-label="Shortcuts" className="no-print fixed inset-x-0 bottom-0 z-40 border-t bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden"><ul className="grid" style={{ gridTemplateColumns: `repeat(${quick.length + 1}, minmax(0, 1fr))` }}>
-      {quick.map(q => <li key={q.href}><Link href={q.href} aria-current={on(q.href) ? "page" : undefined} className="grid h-[59px] place-items-center border-t-[3px] border-transparent text-[.95rem] text-slate aria-[current]:border-sapphire aria-[current]:font-semibold aria-[current]:text-sapphire">{q.label}</Link></li>)}
-      <li><button type="button" onClick={() => setOpen(true)} className="flex h-[59px] w-full items-center justify-center gap-1.5 text-[.95rem] text-slate"><span className="relative"><Menu size={20} aria-hidden />{waiting && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-violet" />}</span>More</button></li></ul></nav>
+      {quick.map(q => { const Icon = icons[q.label] ?? Package; return <li key={q.href}><Link href={q.href} aria-current={on(q.href) ? "page" : undefined} className="flex h-[59px] flex-col items-center justify-center gap-0.5 text-[.86rem] text-slate aria-[current]:font-semibold aria-[current]:text-sapphire"><Icon size={22} strokeWidth={on(q.href) ? 2.3 : 1.9} aria-hidden />{q.label}</Link></li>; })}
+      <li><button type="button" onClick={() => setOpen(true)} className="flex h-[59px] w-full flex-col items-center justify-center gap-0.5 text-[.86rem] text-slate"><span className="relative"><Menu size={22} aria-hidden />{waiting && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-violet" />}</span>More</button></li></ul></nav>
     <Sheet open={open} onClose={() => setOpen(false)} title={title}>{nav}</Sheet>
   </>;
 }

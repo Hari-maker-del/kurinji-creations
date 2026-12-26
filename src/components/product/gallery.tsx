@@ -24,7 +24,8 @@ export function Gallery({ images, name }: { images: { src: string; alt: string }
         </div>
         <span className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 font-medium tabular-nums"><ZoomIn size={16} aria-hidden />{at + 1}/{images.length}</span>
       </div>
-      {images.length > 1 && <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+      {images.length > 1 && <div aria-hidden className="mt-3 flex justify-center gap-1.5 lg:hidden">{images.map((image, i) => <span key={image.src} className={`h-1.5 rounded-full transition-all ${i === at ? "w-5 bg-sapphire" : "w-1.5 bg-silver"}`} />)}</div>}
+      {images.length > 1 && <div className="mt-3 hidden gap-2 overflow-x-auto pb-1 lg:flex">
         {images.map((image, i) => <button type="button" key={image.src} onClick={() => go(i)} aria-label={`Show photo ${i + 1}`} aria-current={i === at ? "true" : undefined} className="relative h-[68px] w-14 shrink-0 overflow-hidden rounded border-2 border-transparent aria-[current]:border-sapphire"><Photo src={image.src} alt="" sizes="56px" /></button>)}
       </div>}
       <Sheet open={zoom} onClose={() => setZoom(false)} title={`Photo ${at + 1} of ${images.length}`} full foot={images.length > 1 ? <><button type="button" className="btn btn-line" disabled={at === 0} onClick={() => { go(at - 1); setBig(false); }}>Previous</button><button type="button" className="btn btn-line" disabled={at === images.length - 1} onClick={() => { go(at + 1); setBig(false); }}>Next</button></> : undefined}>

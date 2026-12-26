@@ -5,12 +5,14 @@ import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import type { BagItem } from "@/lib/types";
+import { Photo } from "./photo";
 
-type Toast = { id: number; text: string; bad?: boolean; href?: string; action?: string };
+type ToastOptions = { bad?: boolean; href?: string; action?: string; onAction?: () => void; photo?: string | null; detail?: string };
+type Toast = ToastOptions & { id: number; text: string };
 type Store = {
   ready: boolean; user: User | null;
   bag: BagItem[]; count: number;
-  addToBag: (item: { product_id: string; variant_id?: string | null; quantity?: number }) => void;
+  addToBag: (item: { product_id: string; variant_id?: string | null; quantity?: number; photo?: string | null; name?: string }) => void;
   setQuantity: (key: string, quantity: number) => void;
   setSaved: (key: string, saved: boolean) => void;
   removeFromBag: (key: string) => void;
@@ -18,7 +20,7 @@ type Store = {
   clearBag: (ordered: BagItem[]) => void;
   wishlist: string[]; toggleWish: (id: string) => void; refreshWishlist: () => Promise<void>;
   compare: string[]; toggleCompare: (id: string) => void; clearCompare: () => void;
-  toast: (text: string, options?: { bad?: boolean; href?: string; action?: string }) => void;
+  toast: (text: string, options?: ToastOptions) => void;
   toasts: Toast[];
 };
 
@@ -65,8 +67,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const toast = useCallback<Store["toast"]>((text, options) => {
     const id = Date.now() + Math.random();
-    setToasts(t => [...t.slice(-1), { id, text, ...options }]);
-    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), options?.bad ? 6000 : 3600);
+    setToasts(t => [...(options?.photo ? [] : t.slice(-1)), { id, text, ...options }]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), options?.bad || options?.action ? 6000 : 3600);
   }, []);
 
   // The unsaved mark survives a reload, so a change made just before leaving the page is sent on the next one.
@@ -171,7 +173,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<Store>(() => ({
     ready, user, bag, count: bag.reduce((n, i) => n + (i.saved ? 0 : i.quantity), 0),
-    addToBag: ({ product_id, variant_id = null, quantity = 1 }) => {
+    addToBag: ({ product_id, variant_id = null, quantity = 1, photo, name }) => {
       update(items => {
         const key = itemKey({ product_id, variant_id });
         const found = items.find(i => itemKey(i) === key);
@@ -179,7 +181,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           ? items.map(i => (itemKey(i) === key ? { ...i, quantity: Math.min(10, (i.saved ? 0 : i.quantity) + quantity), saved: false } : i))
           : [...items, { product_id, variant_id, quantity: Math.min(10, quantity), saved: false }];
       });
-      toast("Added to your bag", { href: "/cart", action: "View bag" });
+      toast("Added to your bag", { href: "/cart", action: "View bag", photo, detail: name });
     },
     setQuantity: (key, quantity) => update(items => items.map(i => (itemKey(i) === key ? { ...i, quantity: Math.max(1, Math.min(10, quantity)) } : i))),
     setSaved: (key, saved) => update(items => items.map(i => (itemKey(i) === key ? { ...i, saved } : i))),
@@ -198,7 +200,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     toast, toasts,
   }), [ready, user, bag, update, wishlist, toggleWish, refreshWishlist, compare, toast, toasts]);
 
-  return <Ctx.Provider value={value}>{children}<Toasts toasts={toasts} /></Ctx.Provider>;
+  return <Ctx.Provider value={value}>{children}<Toasts toasts={toasts} close={id => setToasts(t => t.filter(x => x.id !== id))} /></Ctx.Provider>;
 }
 
 export async function defaultList(db: ReturnType<typeof createClient>, userId: string) {
@@ -207,13 +209,15 @@ export async function defaultList(db: ReturnType<typeof createClient>, userId: s
   return (await db.from("wishlists").insert({ user_id: userId, name: "My wishlist" }).select("id").single()).data?.id as string | undefined;
 }
 
-function Toasts({ toasts }: { toasts: Toast[] }) {
+function Toasts({ toasts, close }: { toasts: Toast[]; close: (id: number) => void }) {
   return (
-    <div aria-live="polite" className="no-print pointer-events-none fixed inset-x-0 z-[60] grid justify-items-center gap-2 px-4" style={{ bottom: "calc(var(--bottom-nav) + var(--buy-bar, 0px) + 14px)" }}>
+    <div aria-live="polite" className="no-print pointer-events-none fixed inset-x-0 z-[60] grid justify-items-center gap-2 px-4 lg:justify-items-end lg:px-[var(--gutter)]" style={{ bottom: "calc(var(--bottom-nav) + var(--buy-bar, 0px) + 14px)" }}>
       {toasts.map(t => (
-        <div key={t.id} className={`pointer-events-auto flex min-h-12 w-full max-w-[420px] items-center justify-between gap-4 rounded-[10px] px-4 py-2 text-white shadow-lift ${t.bad ? "bg-alert" : "bg-ink"}`}>
-          <span>{t.text}</span>
-          {t.href && <Link href={t.href} className="tap shrink-0 font-semibold underline underline-offset-4">{t.action}</Link>}
+        <div key={t.id} className={`pointer-events-auto flex min-h-12 w-full max-w-[420px] animate-[toast-in_.24s_var(--ease-out)] items-center gap-3 rounded-[10px] px-4 py-2 text-white shadow-lift ring-1 ring-white/25 ${t.bad ? "bg-alert" : "bg-ink"}`}>
+          {t.photo && <span className="relative -ml-2 h-14 w-12 shrink-0 overflow-hidden rounded-md bg-mist"><Photo src={t.photo} alt="" sizes="48px" /></span>}
+          <span className="min-w-0 flex-1"><span className={t.detail ? "block font-semibold" : ""}>{t.text}</span>{t.detail && <span className="block truncate text-[#c9cfdb]">{t.detail}</span>}</span>
+          {t.onAction ? <button type="button" onClick={() => { t.onAction!(); close(t.id); }} className="tap shrink-0 font-semibold underline underline-offset-4">{t.action}</button>
+            : t.href && <Link href={t.href} onClick={() => close(t.id)} className="tap shrink-0 font-semibold underline underline-offset-4">{t.action}</Link>}
         </div>
       ))}
     </div>

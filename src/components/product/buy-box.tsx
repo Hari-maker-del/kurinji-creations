@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { whatsappLink } from "@/lib/brand";
 import { errorText } from "@/lib/errors";
 import { money, shortDay } from "@/lib/format";
+import { swatch } from "@/lib/colours";
 import { shrinkImage } from "@/lib/image";
 import type { Variant } from "@/lib/types";
 import { remember } from "../for-you";
@@ -15,7 +16,7 @@ import { Price } from "../product-card";
 import { Sheet } from "../sheet";
 import { readJson, useStore, writeJson } from "../store-provider";
 
-type Product = { id: string; name: string; price: number; mrp: number; stock: number; saleEnds: string | null; colour: string | null; customisable: boolean; customNotes: string | null };
+type Product = { id: string; name: string; price: number; mrp: number; stock: number; photo: string | null; saleEnds: string | null; colour: string | null; customisable: boolean; customNotes: string | null };
 type Pin = { valid: boolean; serviceable: boolean; known: boolean; min_date?: string; max_date?: string; cod?: boolean; express?: boolean };
 export type CustomRequest = { name: string; colour: string; text: string; photo?: string };
 export const CUSTOM = "kurinji_custom_v1";
@@ -36,6 +37,7 @@ export function BuyBox({ product: p, variants }: { product: Product; variants: V
   const [delivery, setDelivery] = useState<Pin | null>(null);
   const [checking, setChecking] = useState(false);
   const main = useRef<HTMLDivElement>(null);
+  const buttons = useRef<HTMLDivElement>(null);
 
   const variant = variants.find(v => (v.colour ?? null) === (colours.length ? colour : null) && (v.size ?? null) === (sizes.length ? size : null));
   const chosen = !variants.length || Boolean(variant);
@@ -54,10 +56,10 @@ export function BuyBox({ product: p, variants }: { product: Product; variants: V
     if (known) { setPin(known); void check(known); }
   }, [p.id]);
 
-  // The bottom buy bar appears once the main buttons have scrolled away.
+  // The bottom buy bar is there whenever the main buttons are not on screen, so buying is always one tap away.
   useEffect(() => {
-    const el = main.current; if (!el) return;
-    const watch = new IntersectionObserver(([e]) => setBar(!e.isIntersecting && e.boundingClientRect.top < 0), { threshold: 0 });
+    const el = buttons.current; if (!el) return;
+    const watch = new IntersectionObserver(([e]) => setBar(!e.isIntersecting), { threshold: 0.5, rootMargin: "0px 0px -20px" });
     watch.observe(el); return () => watch.disconnect();
   }, []);
   useEffect(() => { document.documentElement.style.setProperty("--buy-bar", bar ? "72px" : "0px"); return () => { document.documentElement.style.removeProperty("--buy-bar"); }; }, [bar]);
@@ -77,7 +79,7 @@ export function BuyBox({ product: p, variants }: { product: Product; variants: V
     main.current?.scrollIntoView({ block: "center", behavior: "smooth" });
     return true;
   };
-  const add = () => { if (need()) return; store.addToBag({ product_id: p.id, variant_id: variant?.id ?? null, quantity }); };
+  const add = () => { if (need()) return; store.addToBag({ product_id: p.id, variant_id: variant?.id ?? null, quantity, photo: p.photo, name: [p.name, variant?.colour, variant?.size].filter(Boolean).join(", ") }); };
   const buyNow = () => {
     if (need()) return;
     sessionStorage.setItem("kurinji_buy_now", JSON.stringify([{ product_id: p.id, variant_id: variant?.id ?? null, quantity, saved: false }]));
@@ -102,7 +104,7 @@ export function BuyBox({ product: p, variants }: { product: Product; variants: V
 
     <div ref={main}>
       {colours.length > 0 && <fieldset className="mt-5"><legend className="label mb-2">Colour{colour && `: ${colour}`}</legend><div className="flex flex-wrap gap-2">
-        {colours.map(c => <button type="button" key={c} className={`chip ${left(c, size) === 0 ? "text-slate line-through" : ""}`} aria-pressed={colour === c} onClick={() => { setColour(c); setMissing(""); }}>{c}</button>)}</div></fieldset>}
+        {colours.map(c => <button type="button" key={c} className={`chip ${left(c, size) === 0 ? "text-slate line-through" : ""}`} aria-pressed={colour === c} onClick={() => { setColour(c); setMissing(""); }}>{swatch[c.toLowerCase()] && <span className="-ml-1 h-5 w-5 rounded-full border border-silver" style={{ background: swatch[c.toLowerCase()] }} aria-hidden />}{c}</button>)}</div></fieldset>}
       {sizes.length > 0 && <fieldset className="mt-5"><legend className="label mb-2">Size{size && `: ${size}`}</legend><div className="flex flex-wrap gap-2">
         {sizes.map(s => <button type="button" key={s} className={`chip min-w-12 justify-center ${left(colour, s) === 0 ? "text-slate line-through" : ""}`} aria-pressed={size === s} onClick={() => { setSize(s); setMissing(""); }}>{s}</button>)}</div></fieldset>}
       {missing && <p role="alert" className="note note-bad mt-3">{missing}</p>}
@@ -114,12 +116,12 @@ export function BuyBox({ product: p, variants }: { product: Product; variants: V
       </div>}
       {p.customisable && stock > 0 && <button type="button" className="tap link mt-3" onClick={() => setCustom(true)}>{saved ? "Edit your custom request" : "Ask for a custom colour or design"}</button>}
 
-      <div className="mt-5 grid grid-cols-2 gap-3">{actions}</div>
+      <div ref={buttons} className="mt-5 grid grid-cols-2 gap-3">{actions}</div>
       {stock === 0 && <p className="mt-3 text-slate">This is sold out right now.</p>}
     </div>
 
     <div className="mt-3 grid grid-cols-3 text-[.95rem]">
-      <button type="button" className="tap justify-center gap-2" aria-pressed={wished} onClick={() => store.toggleWish(p.id)}><Heart size={19} className={wished ? "fill-violet text-violet" : ""} aria-hidden />{wished ? "Saved" : "Save"}</button>
+      <button type="button" className="tap justify-center gap-2" aria-pressed={wished} onClick={() => store.toggleWish(p.id)}><Heart size={19} className={wished ? "pop fill-violet text-violet" : ""} aria-hidden />{wished ? "Saved" : "Save"}</button>
       <button type="button" className="tap justify-center gap-2" aria-pressed={comparing} onClick={() => store.toggleCompare(p.id)}><Scale size={19} className={comparing ? "text-violet" : ""} aria-hidden />{comparing ? "Comparing" : "Compare"}</button>
       <button type="button" className="tap justify-center gap-2" onClick={() => void share()}><Share2 size={19} aria-hidden />Share</button>
     </div>

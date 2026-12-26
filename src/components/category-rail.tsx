@@ -1,19 +1,16 @@
 import Link from "next/link";
 import type { CategoryNode } from "@/lib/types";
-import { Photo } from "./photo";
+import { PetalLink } from "./petal-link";
 
-/** Categories as petals. A category without its own photo borrows one from a product in it. */
+/** Categories as petals. Those with products come first, showing one; a shop with few products shows the main categories instead. */
 export function CategoryRail({ categories, covers }: { categories: CategoryNode[]; covers: Map<string, string> }) {
-  const list = categories.flatMap(c => {
-    const kids = c.children.map(k => ({ ...k, cover: k.image_url ?? covers.get(k.name) })).filter(k => k.cover);
-    return kids.length ? kids : [{ ...c, cover: c.image_url ?? covers.get(c.name) }].filter(k => k.cover);
-  });
-  if (list.length < 3) return null;
+  const stocked = categories.flatMap(c => c.children).map(c => ({ ...c, cover: c.image_url ?? covers.get(c.name) })).filter(c => c.cover);
+  const list = stocked.length >= 6 ? stocked : categories.map(c => ({ ...c, cover: c.image_url ?? undefined }));
   return (
-    <section aria-label="Shop by category" className="wrap py-7">
-      <ul className="rail">
-        {list.map(c => <li key={c.id} className="w-[84px] sm:w-[112px]"><Link href={`/category/${c.slug}`} className="block text-center font-medium leading-tight">
-          <span className="petal relative mb-2 block"><Photo src={c.cover} alt="" sizes="112px" /></span>{c.name}</Link></li>)}
+    <section aria-label="Shop by category" className="wrap py-6">
+      <ul className="rail lg:justify-between">
+        {list.slice(0, 11).map(c => <li key={c.id} className="w-[84px] sm:w-[112px]"><PetalLink slug={c.slug} name={c.name} photo={c.cover} /></li>)}
+        <li className="w-[84px] sm:w-[112px]"><Link href="/categories" className="block text-center font-medium leading-tight hover:underline"><span className="petal mb-2 grid place-items-center !bg-sapphire pt-3 text-white">All</span>See every category</Link></li>
       </ul>
     </section>
   );

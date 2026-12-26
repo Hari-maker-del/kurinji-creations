@@ -30,7 +30,7 @@ export function CartView() {
   }, [laterIds]);
   const apply = (code: string) => { localStorage.setItem(COUPON, code); setCoupon(code); };
 
-  const remove = (key: string) => { store.removeFromBag(key); store.toast("Removed from your bag"); };
+  const remove = (key: string) => { const item = store.bag.find(i => itemKey(i) === key); store.removeFromBag(key); store.toast("Removed from your bag", item && { action: "Undo", onAction: () => store.restoreToBag(item) }); };
   const laterList = later.length > 0 && <section className="mt-10"><h2>Saved for later</h2><ul>{later.map(i => { const p = saved.find(s => s.id === i.product_id); const key = itemKey(i); return (
     <li key={key} className="flex gap-4 border-b py-4"><span className="relative h-24 w-20 shrink-0 overflow-hidden rounded-md bg-mist">{p && <Photo src={p.images[0]} alt="" sizes="80px" />}</span>
       <div className="min-w-0 flex-1">{p ? <><Link href={`/products/${p.slug}`} className="font-medium hover:underline">{p.name}</Link><Price price={p.price_paise} mrp={p.mrp_paise} /></> : <p className="text-slate">This product is no longer sold.</p>}
@@ -54,7 +54,10 @@ export function CartView() {
       {error && <div className="note note-bad mt-4 flex items-center justify-between gap-3">{error}<button type="button" className="tap link" onClick={reload}>Try again</button></div>}
       <div className="mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
         <div>
-          {toFree > 0 && <p className="note">Add {money(toFree)} more for free delivery.</p>}
+          {quote?.free_above_paise && quote.standard_paise > 0 ? <div className="rounded-lg bg-mist px-4 py-3">
+            <p className="font-medium">{toFree > 0 ? <>Add {money(toFree)} more for free delivery</> : "Your order has free delivery"}</p>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden><div className={`h-full rounded-full transition-[width] duration-300 ${toFree > 0 ? "bg-violet" : "bg-leaf"}`} style={{ width: `${toFree > 0 ? Math.max(4, 100 - toFree / quote.free_above_paise * 100) : 100}%` }} /></div>
+          </div> : null}
           {!quote && !error && <div className="grid gap-4">{active.map(i => <div key={itemKey(i)} className="skeleton h-32" />)}</div>}
           {gone.map(g => { const key = itemKey({ product_id: g.product_id!, variant_id: g.variant_id ?? null }); return <div key={key} className="note note-bad mt-3 flex items-center justify-between gap-3"><span>{g.message}</span><button type="button" className="tap link" onClick={() => remove(key)}>Remove</button></div>; })}
           {[...groups].map(([seller, lines]) => (

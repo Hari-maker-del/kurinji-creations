@@ -17,6 +17,7 @@
   --color-sapphire-deep: #162f82;
   --color-violet: #6158bd;
   --color-petal: #ebe9f9;
+  --color-petal-deep: #cfcaf0;
   --color-leaf: #19704a;
   --color-leaf-soft: #e4f3eb;
   --color-amber: #8a5300;
@@ -34,7 +35,10 @@
   --bottom-nav: 0px;
   --petal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 124' preserveAspectRatio='none'%3E%3Cpath d='M50 0C74 20 100 44 100 76C100 104 78 124 50 124S0 104 0 76C0 44 26 20 50 0Z'/%3E%3C/svg%3E");
 }
-@media (width < 1024px) { :root { --bottom-nav: calc(60px + env(safe-area-inset-bottom)); } }
+/* On phones the logo row scrolls away and search stays. --header is how much of the header remains on screen. */
+@media (width < 1024px) { :root { --bottom-nav: calc(60px + env(safe-area-inset-bottom)); --header-hide: 51px; --header: 62px; } }
+/* A product page swaps the tab bar for its own buy bar, so it keeps the whole header, bag included. */
+@media (width < 1024px) { :root:has(.product-page) { --bottom-nav: env(safe-area-inset-bottom); --header-hide: 0px; --header: 113px; } }
 @media (width >= 768px) { :root { --gutter: 28px; } }
 @media (width >= 1280px) { :root { --gutter: 40px; } }
 
@@ -60,7 +64,8 @@
   .wrap { width: 100%; max-width: 1360px; margin-inline: auto; padding-inline: var(--gutter); }
   .narrow { max-width: 760px; }
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 10px 20px; border-radius: 10px; border: 1.5px solid transparent; font-weight: 600; line-height: 1.2; text-align: center; transition: background-color .15s, border-color .15s; }
+  .btn:active:not(:disabled), .chip:active { transform: scale(.98); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 10px 20px; border-radius: 10px; border: 1.5px solid transparent; font-weight: 600; line-height: 1.2; text-align: center; transition: background-color .15s, border-color .15s, transform .1s; }
   .btn:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
   .btn-main { background: var(--color-sapphire); color: #fff; }
   .btn-main:hover:not(:disabled) { background: var(--color-sapphire-deep); }
@@ -108,6 +113,16 @@
   .rail::-webkit-scrollbar { display: none; }
   .rail > * { flex: none; scroll-snap-align: start; }
 
+  /* Editor's pick: one large product beside four smaller ones. */
+  .grid-feature { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
+  .grid-feature > :first-child { grid-column: span 2; }
+  @media (width >= 900px) {
+    .grid-feature { grid-template-columns: 2.1fr 1fr 1fr; gap: 28px 22px; }
+    .grid-feature > :first-child { grid-column: auto; grid-row: span 2; display: flex; }
+    .grid-feature > :first-child > article { display: flex; flex-direction: column; width: 100%; }
+    .grid-feature > :first-child > article > div:first-child { flex: 1; aspect-ratio: auto; }
+  }
+
   .grid-products { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
   @media (width >= 640px) { .grid-products { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 18px; } }
   @media (width >= 1200px) { .grid-products { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 22px; } }
@@ -136,10 +151,16 @@
   .prose p, .prose ul, .prose ol { margin: 0 0 1em; } .prose ul { list-style: disc; padding-left: 1.3em; } .prose ol { list-style: decimal; padding-left: 1.3em; } .prose li { margin-bottom: .35em; }
   .prose a { color: var(--color-sapphire); text-decoration: underline; text-underline-offset: 3px; }
 
+  .pop { animation: pop .34s var(--ease-out); }
+  .going { position: fixed; inset: 0 0 auto; height: 3px; z-index: 80; background: var(--color-violet); transform-origin: left; animation: going 6s cubic-bezier(.1, .7, .2, 1) .12s both; pointer-events: none; }
+
   .skeleton { background: var(--color-mist); border-radius: 8px; animation: pulse 1.4s ease-in-out infinite alternate; }
 }
 
 @keyframes sheet-up { from { transform: translateY(100%); } }
+@keyframes pop { 40% { transform: scale(1.35); } }
+@keyframes toast-in { from { transform: translateY(14px); opacity: 0; } }
+@keyframes going { from { transform: scaleX(0); } to { transform: scaleX(.92); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pulse { to { opacity: .5; } }
 @media (prefers-reduced-motion: reduce) {

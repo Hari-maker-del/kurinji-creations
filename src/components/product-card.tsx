@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Heart, Star } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Heart, ShoppingBag, Star } from "lucide-react";
 import { money, percentOff } from "@/lib/format";
 import type { ProductCard as Product } from "@/lib/types";
 import { Photo } from "./photo";
@@ -31,16 +32,23 @@ const visitor = () => {
   return id;
 };
 
-export function ProductCard({ product: p, list = false, priority = false, sizes = "(max-width: 640px) 50vw, (max-width: 1200px) 33vw, 320px" }: { product: Product; list?: boolean; priority?: boolean; sizes?: string }) {
-  const { wishlist, toggleWish } = useStore();
+export function ProductCard({ product: p, list = false, quick = !list, priority = false, sizes = "(max-width: 640px) 50vw, (max-width: 1200px) 33vw, 320px" }: { product: Product; list?: boolean; quick?: boolean; priority?: boolean; sizes?: string }) {
+  const { wishlist, toggleWish, addToBag } = useStore();
+  const router = useRouter();
   const wished = wishlist.includes(p.id);
   const adClick = p.campaign_id ? () => { navigator.sendBeacon("/api/ads/click", JSON.stringify({ campaign: p.campaign_id, visitor: visitor() })); } : undefined;
   return (
     <article className={`group relative min-w-0 ${list ? "grid grid-cols-[112px_1fr] gap-4 sm:grid-cols-[180px_1fr]" : ""}`}>
-      <Link href={`/products/${p.slug}`} onClick={adClick} className="relative block aspect-[4/5] overflow-hidden rounded-md bg-mist" tabIndex={-1} aria-hidden>
+      <div className="relative aspect-[4/5] overflow-hidden rounded-md bg-mist">
+       <Link href={`/products/${p.slug}`} onClick={adClick} className="absolute inset-0" tabIndex={-1} aria-hidden>
         <Photo src={p.images[0]} alt="" sizes={list ? "180px" : sizes} priority={priority} />
+        {/* A second look on devices with a mouse. It is only downloaded there, because it stays hidden elsewhere. */}
+        {p.images[1] && <span className="absolute inset-0 hidden opacity-0 transition-opacity duration-200 group-hover:opacity-100 [@media(hover:hover)]:block"><Photo src={p.images[1]} alt="" sizes={list ? "180px" : sizes} /></span>}
         {p.stock === 0 && <span className="absolute inset-x-0 bottom-0 bg-ink/85 py-1.5 text-center text-[.95rem] font-medium text-white">Sold out</span>}
-      </Link>
+       </Link>
+       {p.stock > 0 && quick && <button type="button" aria-label={p.has_variants ? `Choose options for ${p.name}` : `Put ${p.name} in your bag`} onClick={() => p.has_variants ? router.push(`/products/${p.slug}`) : addToBag({ product_id: p.id, photo: p.images[0], name: p.name })}
+        className="icon-btn absolute bottom-1.5 right-1.5 z-10 bg-white text-sapphire shadow-[0_1px_5px_rgb(16_24_58/.16)] hover:!bg-sapphire hover:text-white"><ShoppingBag size={19} /></button>}
+      </div>
       <div className={list ? "py-1 pr-11" : "pt-2.5"}>
         {p.campaign_id && <span className="text-[.86rem] text-slate">Sponsored</span>}
         {p.brand && <p className="truncate text-[.9rem] text-slate">{p.brand}</p>}
@@ -52,8 +60,8 @@ export function ProductCard({ product: p, list = false, priority = false, sizes 
         {p.stock > 0 && p.stock <= 3 && <p className="text-[.92rem] font-medium text-amber">Only {p.stock} left</p>}
       </div>
       <button type="button" onClick={() => toggleWish(p.id)} aria-pressed={wished} aria-label={`${wished ? "Remove" : "Save"} ${p.name} ${wished ? "from" : "to"} wishlist`}
-        className={`icon-btn absolute z-10 ${list ? "right-0 top-0" : "right-1.5 top-1.5 bg-white/90"}`}>
-        <Heart size={20} className={wished ? "fill-violet text-violet" : ""} />
+        className={`icon-btn absolute z-10 ${list ? "right-0 top-0" : "right-1.5 top-1.5 hover:!bg-white"}`}>
+        <Heart size={22} className={wished ? "pop fill-violet text-violet" : list ? "" : "fill-white/80"} />
       </button>
     </article>
   );

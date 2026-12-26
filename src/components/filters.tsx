@@ -6,12 +6,12 @@ import { ArrowDownUp, LayoutGrid, List, SlidersHorizontal, X } from "lucide-reac
 import type { Facet, SearchResult } from "@/lib/types";
 import { listFilters, sorts } from "@/lib/filters";
 import { money, plural } from "@/lib/format";
+import { swatch } from "@/lib/colours";
 import { Sheet } from "./sheet";
 
 type Facets = SearchResult["facets"];
 const names: Record<string, string> = { brand: "Brand", colour: "Colour", size: "Size", material: "Material", sellers: "Seller" };
 const facetOf = (f: Facets, key: string): Facet[] => ({ brand: f.brands, colour: f.colours, size: f.sizes, material: f.materials, sellers: f.sellers })[key] ?? [];
-const swatch: Record<string, string> = { violet: "#6158bd", black: "#111", navy: "#1c2a5e", blue: "#2b62c9", brown: "#6b4226", green: "#2f7d4f", maroon: "#7a1f2e", rose: "#e3a1ad", tan: "#c79a6b", teal: "#1d7d80", white: "#fff", red: "#c2272d", gold: "#c9a227", silver: "#c0c5cf", pink: "#ee8fb0", yellow: "#efc72c", orange: "#e8792b", grey: "#8a8f9c", beige: "#e3d5bd", purple: "#7a3ea1" };
 
 export function Filters({ facets, total, path }: { facets: Facets; total: number; path: string }) {
   const router = useRouter();
@@ -40,9 +40,11 @@ export function Filters({ facets, total, path }: { facets: Facets; total: number
   const sort = params.get("sort") ?? "relevance";
   const list = params.get("view") === "list";
 
+  if (total === 0 && !active.length && !params.get("q")) return null;
+
   const body = <FilterFields facets={facets} chosen={chosen} toggle={toggle} set={set} params={params} change={change} />;
   return <>
-    <div className="sticky top-[var(--header,113px)] z-30 -mx-[var(--gutter)] mb-4 border-b bg-paper px-[var(--gutter)] lg:hidden">
+    <div className="sticky top-[var(--header)] z-30 -mx-[var(--gutter)] mb-4 border-b bg-paper px-[var(--gutter)] lg:hidden">
       <div className="grid grid-cols-[1fr_1fr_auto] divide-x">
         <button type="button" className="tap justify-center gap-2 font-medium" onClick={() => setOpen("sort")}><ArrowDownUp size={18} aria-hidden />Sort</button>
         <button type="button" className="tap justify-center gap-2 font-medium" onClick={() => setOpen("filter")}><SlidersHorizontal size={18} aria-hidden />Filter{active.length > 0 && ` (${active.length})`}</button>

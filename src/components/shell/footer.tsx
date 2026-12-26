@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ChevronDown } from "lucide-react";
 import { brand, whatsappLink } from "@/lib/brand";
 import type { CategoryNode } from "@/lib/types";
 import { useStore } from "../store-provider";
@@ -13,6 +14,7 @@ export function Footer({ categories }: { categories: CategoryNode[] }) {
   const { toast } = useStore();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState("");
   if (path.startsWith("/checkout")) return null;
   const subscribe = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true);
@@ -29,7 +31,7 @@ export function Footer({ categories }: { categories: CategoryNode[] }) {
   ];
   return (
     <footer className="mt-16 bg-ink pb-[calc(var(--bottom-nav)+var(--buy-bar,0px)+24px)] text-white lg:pb-10">
-      <div className="wrap grid gap-10 pt-10 lg:grid-cols-[1.4fr_2fr] lg:pt-14">
+      <div className="wrap grid gap-6 pt-9 lg:grid-cols-[1.4fr_2fr] lg:pt-14">
         <div className="max-w-md">
           <Logo dark />
           <p className="mt-3 text-[#c9cfdb]">{brand.tagline}.</p>
@@ -40,11 +42,13 @@ export function Footer({ categories }: { categories: CategoryNode[] }) {
           </form>
           <p className="mt-5 flex gap-6"><a className="tap underline underline-offset-4" href={whatsappLink()} target="_blank" rel="noreferrer">WhatsApp</a><a className="tap underline underline-offset-4" href={brand.instagram} target="_blank" rel="noreferrer">Instagram</a></p>
         </div>
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
-          {groups.map(([title, links]) => <nav key={title} aria-label={title}><h2 className="mb-1 text-[1.1rem]">{title}</h2><ul>{links.map(([label, href]) => <li key={label}><Link href={href} className="tap text-[#dfe3ec] hover:text-white hover:underline">{label}</Link></li>)}</ul></nav>)}
+        <div className="sm:grid sm:grid-cols-3 sm:gap-8">
+          {groups.map(([title, links]) => <nav key={title} aria-label={title} className="border-b border-white/15 last:border-0 sm:border-0">
+            <h2 className="text-[1.1rem]"><button type="button" aria-expanded={open === title} onClick={() => setOpen(open === title ? "" : title)} className="flex min-h-13 w-full items-center justify-between sm:hidden">{title}<ChevronDown size={20} aria-hidden className={`transition-transform ${open === title ? "rotate-180" : ""}`} /></button><span className="mb-1 hidden sm:block">{title}</span></h2>
+            <ul className={`pb-3 sm:block sm:pb-0 ${open === title ? "grid grid-cols-2" : "hidden"}`}>{links.map(([label, href]) => <li key={label}><Link href={href} className="tap text-[#dfe3ec] hover:text-white hover:underline">{label}</Link></li>)}</ul></nav>)}
         </div>
       </div>
-      <p className="wrap mt-10 text-[.95rem] text-[#a9b2c8]">© {new Date().getFullYear()} {brand.name}. All prices include taxes.</p>
+      <p className="wrap mt-6 lg:mt-10 text-[.95rem] text-[#a9b2c8]">© {new Date().getFullYear()} {brand.name}. All prices include taxes.</p>
     </footer>
   );
 }

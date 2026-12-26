@@ -97,3 +97,19 @@ test("discovery: search suggestions, typo search, filters, wishlist, compare, su
   await page.goto("/account/support"); await page.getByLabel("Subject").fill("Ring size help"); await page.getByLabel("What happened?").fill("Which size fits 52 mm?"); await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByRole("heading", { name: "Ring size help" })).toBeVisible();
 });
+
+test("quick add from a list, undo a removal, and buying always in reach on a product page", async ({ page }) => {
+  await page.goto("/category/jewellery");
+  await page.getByRole("button", { name: "Put Beaded bracelet in your bag" }).click();
+  await expect(page.getByText("Added to your bag")).toBeVisible();
+  // A product with sizes asks for one first instead of guessing.
+  await page.getByRole("button", { name: "Choose options for Solitaire ring" }).click();
+  await page.waitForURL("**/products/solitaire-ring");
+  await expect(page.getByRole("button", { name: "Buy now" }).last()).toBeInViewport();
+  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Ask a question" }).click(); await expect(page.getByLabel("Ask the seller")).toBeFocused();
+  await expect(page.getByRole("button", { name: "Buy now" }).last()).toBeInViewport();
+  await page.goto("/cart");
+  await page.getByRole("button", { name: "Remove Beaded bracelet" }).click(); await expect(page.getByText("Nothing here yet")).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click(); await expect(page.getByRole("link", { name: "Beaded bracelet" })).toBeVisible();
+});

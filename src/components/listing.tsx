@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { PackageSearch } from "lucide-react";
+import { CategoryArt } from "./category-art";
 import { rpc, searchProducts } from "@/lib/catalog";
 import { pageSize, parseFilters } from "@/lib/filters";
 import { plural } from "@/lib/format";
@@ -24,15 +25,23 @@ export async function Listing({ params, fixed = {}, path, sponsoredIn }: { param
     if (n > 1) next.set("page", String(n));
     return `${path}${next.size ? `?${next}` : ""}`;
   };
+  const narrowed = Object.keys(params).some(k => !["sort", "view", "page", "q"].includes(k) && params[k]);
   const adIds = new Set(ads.map(a => a.id));
   const items: Product[] = [...ads, ...result.items.filter(p => !adIds.has(p.id))];
 
   return (
-    <div className="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-10">
+    <div className={result.total || q || narrowed ? "lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-10" : ""}>
       <Filters facets={result.facets} total={result.total} path={path} />
       <div className="min-w-0">
-        <p className="mb-4 hidden text-slate lg:block" aria-live="polite">{plural(result.total, "product")}</p>
-        {items.length === 0 ? (
+        <p className={`mb-4 hidden text-slate ${items.length ? "lg:block" : ""}`} aria-live="polite">{plural(result.total, "product")}</p>
+        {items.length === 0 && !q && !narrowed ? (
+          <div className="grid justify-items-center gap-3 py-10 text-center lg:col-span-2">
+            <span className="petal grid w-28 place-items-center !bg-petal pt-3"><CategoryArt slug={path.split("/").pop()!} className="w-16" /></span>
+            <h2>Nothing here yet</h2>
+            <p className="max-w-[42ch] text-slate">New pieces are added as makers list them. Have a look at the other categories.</p>
+            <Link href="/categories" className="btn btn-main mt-2">See all categories</Link>
+          </div>
+        ) : items.length === 0 ? (
           <div className="grid justify-items-center gap-3 py-14 text-center">
             <PackageSearch size={40} className="text-silver" aria-hidden />
             <h2>{q ? `No products match “${q}”` : "No products match these filters"}</h2>

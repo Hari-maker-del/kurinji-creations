@@ -60,21 +60,21 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const video = /(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/.exec(p.video_url ?? "")?.[1];
 
   return (
-    <div className="wrap pt-1 lg:pt-4">
+    <div className="product-page wrap pt-1 lg:pt-4">
       <Breadcrumbs trail={[...(parent ? [{ name: parent.name, href: `/category/${parent.slug}` }] : []), ...(category ? [{ name: category.name, href: `/category/${category.slug}` }] : []), { name: p.name, href: `/products/${p.slug}` }]} />
       <JsonLd data={{
         "@context": "https://schema.org", "@type": "Product", name: p.name, image: p.images.map((i: { src: string }) => i.src), description: p.description || p.short_description || p.name, sku: p.sku || p.id, ...(p.brands ? { brand: { "@type": "Brand", name: p.brands.name } } : {}),
         ...(card.ratings ? { aggregateRating: { "@type": "AggregateRating", ratingValue: Number(card.rating), reviewCount: card.ratings } } : {}),
         offers: { "@type": "Offer", url: `${brand.siteUrl}/products/${p.slug}`, priceCurrency: "INR", price: (card.price_paise / 100).toFixed(2), availability: `https://schema.org/${card.stock > 0 ? "InStock" : "OutOfStock"}`, itemCondition: "https://schema.org/NewCondition", seller: { "@type": "Organization", name: p.sellers?.business_name } },
       }} />
-      <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
+      <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
         <Gallery images={p.images} name={p.name} />
         <div className="min-w-0">
           {p.brands && <Link href={`/shop?brand=${p.brands.slug}`} className="tap text-slate hover:underline">{p.brands.name}</Link>}
           <h1 className="text-[clamp(1.5rem,1.3rem+1vw,2.1rem)]">{p.name}</h1>
           {card.ratings > 0 && <a href="#reviews" className="tap"><Rating rating={card.rating} count={card.ratings} /></a>}
           {p.short_description && <p className="mt-1 text-slate">{p.short_description}</p>}
-          <BuyBox product={{ id: p.id, name: p.name, price: card.price_paise, mrp: card.mrp_paise, stock: card.stock, saleEnds: card.sale_ends_at, colour: p.colour, customisable: p.allows_customization, customNotes: p.customization_notes }} variants={p.variants} />
+          <BuyBox product={{ id: p.id, name: p.name, price: card.price_paise, mrp: card.mrp_paise, stock: card.stock, photo: p.images[0]?.src ?? null, saleEnds: card.sale_ends_at, colour: p.colour, customisable: p.allows_customization, customNotes: p.customization_notes }} variants={p.variants} />
           <ul className="mt-6 grid gap-3 border-t pt-5">
             <li className="flex gap-3"><Truck size={21} className="mt-0.5 shrink-0 text-sapphire" aria-hidden /><span>{!settings.shipping.standard_paise ? "Free delivery" : freeAbove ? `Free delivery on orders over ${money(freeAbove)}, otherwise ${money(settings.shipping.standard_paise)}` : `Delivery ${money(settings.shipping.standard_paise)}`}</span></li>
             <li className="flex gap-3"><RotateCcw size={21} className="mt-0.5 shrink-0 text-sapphire" aria-hidden /><span>{p.return_days ? `Return or exchange within ${p.return_days} days of delivery` : "This item cannot be returned"}. <Link href="/help/returns" className="link">How returns work</Link></span></li>

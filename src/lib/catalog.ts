@@ -40,7 +40,7 @@ export const getSettings = cached("settings", async () => {
 });
 
 export type Banner = { id: string; title: string; body: string | null; image_url: string | null; cta_label: string; href: string };
-export type Shelf = { id: string; title: string; href: string; items: ProductCard[] };
+export type Shelf = { id: string; kind: string; title: string; href: string; items: ProductCard[] };
 
 const shelfQuery: Record<string, Record<string, unknown>> = {
   new: { sort: "newest" }, trending: { sort: "popular" }, bestsellers: { sort: "popular" }, featured: { featured: "1", sort: "popular" }, deals: { deals: "1", sort: "discount" },
@@ -60,10 +60,11 @@ export const getHome = cached("home", async () => {
     const query = s.kind === "category" ? { category: slug, sort: "popular" } : s.kind === "products" ? { ids: s.product_ids } : shelfQuery[s.kind];
     const found = (s.kind === "category" && !slug) || (s.kind === "products" && !s.product_ids.length) ? noResults : await searchProducts({ ...query, limit: 10 });
     const params = new URLSearchParams(Object.entries(shelfQuery[s.kind] ?? {}).map(([k, v]) => [k, String(v)]));
-    return { id: s.id as string, title: s.title as string, href: s.kind === "category" ? `/category/${slug}` : s.kind === "products" ? "/shop" : `/shop?${params}`, items: found.items };
+    return { id: s.id as string, kind: s.kind as string, title: s.title as string, href: s.kind === "category" ? `/category/${slug}` : s.kind === "products" ? "/shop" : `/shop?${params}`, items: found.items };
   }));
   return {
     banners: (banners ?? []).filter(b => (!b.starts_at || b.starts_at <= now) && (!b.ends_at || b.ends_at > now)) as Banner[],
-    shelves: shelves.filter(s => s.items.length > 0),
+    // A category row with a single product looks like a mistake, so it waits for a second one.
+    shelves: shelves.filter(s => s.items.length > (s.kind === "category" ? 1 : 0)),
   };
 });

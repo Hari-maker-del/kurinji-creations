@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, Heart, House, LayoutGrid, ShoppingBag, User as UserIcon } from "lucide-react";
@@ -11,7 +11,13 @@ import { useStore } from "../store-provider";
 import { Logo } from "./logo";
 import { SearchBox } from "./search";
 
-const Count = ({ n }: { n: number }) => n > 0 ? <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-sapphire px-1 text-[.8rem] font-semibold leading-none text-white">{n > 99 ? "99+" : n}</span> : null;
+/** The badge gives a small jump when the number changes, so adding something is felt even if the message is missed. */
+function Count({ n }: { n: number }) {
+  const was = useRef(n);
+  const jump = was.current !== n;
+  if (n <= 0) return null;
+  return <span key={n} className={`absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-sapphire px-1 text-[.8rem] font-semibold leading-none text-white ${jump ? "pop" : ""}`}>{n > 99 ? "99+" : n}</span>;
+}
 
 function useUnread() {
   const { user } = useStore();
@@ -34,7 +40,7 @@ export function Header({ categories, announcement, photoSearch }: { categories: 
     {announcement.text && (announcement.href?.startsWith("/")
       ? <Link href={announcement.href} className="block bg-ink px-4 py-2.5 text-center font-medium text-white">{announcement.text}</Link>
       : <p className="bg-ink px-4 py-2.5 text-center font-medium text-white">{announcement.text}</p>)}
-    <header className="sticky top-0 z-40 border-b bg-paper">
+    <header className="sticky top-[calc(var(--header-hide,0px)*-1)] z-40 border-b bg-paper">
       <div className="wrap flex flex-wrap items-center gap-x-6 pb-2.5 pt-1.5 lg:flex-nowrap lg:py-3">
         <Logo />
         <div className="ml-auto flex items-center lg:order-3 lg:ml-0">
@@ -65,10 +71,10 @@ export function Header({ categories, announcement, photoSearch }: { categories: 
 export function BottomNav() {
   const path = usePathname();
   const { count, wishlist } = useStore();
-  if (path.startsWith("/checkout")) return null;
+  if (path.startsWith("/checkout") || path.startsWith("/products/")) return null;
   const tabs = [
     { href: "/", label: "Home", icon: House, on: path === "/" },
-    { href: "/categories", label: "Shop", icon: LayoutGrid, on: path === "/categories" || path.startsWith("/category") || path.startsWith("/shop") || path.startsWith("/products") },
+    { href: "/categories", label: "Shop", icon: LayoutGrid, on: path === "/categories" || path.startsWith("/category") || path.startsWith("/shop") },
     { href: "/wishlist", label: "Wishlist", icon: Heart, on: path.startsWith("/wishlist"), n: wishlist.length },
     { href: "/cart", label: "Bag", icon: ShoppingBag, on: path === "/cart", n: count },
     { href: "/account", label: "Account", icon: UserIcon, on: path.startsWith("/account") || path === "/login" },
