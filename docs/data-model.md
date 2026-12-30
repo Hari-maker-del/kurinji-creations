@@ -129,6 +129,9 @@ erDiagram
 | staff_members | user_id, role, added_by, created_at |
 | stock_alerts | user_id, product_id, created_at |
 | store_admins | user_id, created_at |
+| site_pages | slug, title, summary, body, is_published, updated_at |
+| site_faqs | id, topic, question, answer, sort_order, is_active |
+| order_notes | id, order_id, author_id, author_name, body, created_at |
 | store_inventory_logs | id, product_id, product_name, adjustment, previous_stock, new_stock, reason, changed_by, created_at, event_type, order_id, variant_id |
 | store_loyalty_accounts | id, phone, customer_name, email, points_balance, lifetime_points, tier, created_at, updated_at, referral_code |
 | store_loyalty_ledger | id, account_id, order_id, points, event_type, description, created_at |

@@ -9,4 +9,4 @@ export const brand = {
   siteUrl: (process.env.NEXT_PUBLIC_SITE_URL || "https://kurinji-creations.vercel.app").replace(/\/$/, ""),
 } as const;
 
-export const whatsappLink = (text = "Hello Kurinji Creations, I have a question.") => `https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(text)}`;
+export const whatsappLink = (text = "Hello Kurinji Creations, I have a question.", number: string = brand.whatsapp) => `https://wa.me/${number}?text=${encodeURIComponent(text)}`;

@@ -17,15 +17,15 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 type Petal = { src?: string; slug?: string; href: string; name: string };
 
-function Hero({ photos, deals, open }: { photos: Petal[]; deals: boolean; open: boolean }) {
+function Hero({ words, photos, deals, open }: { words: { title: string; body: string }; photos: Petal[]; deals: boolean; open: boolean }) {
   // The logo's flower, with products as its petals. Until there are three photos the petals carry drawings.
   const petals: Petal[] = photos.length >= 3 ? photos.slice(0, 3) : ["earrings", "necklaces", "handbags"].map(slug => ({ slug, href: `/category/${slug}`, name: slug }));
   return (
     <section data-tilt="12" className="overflow-clip bg-ink text-white">
       <div className="wrap grid items-center gap-7 pb-7 pt-4 sm:gap-10 sm:pt-6 lg:grid-cols-[1fr_1.15fr] lg:gap-10 lg:pb-18 lg:pt-12">
         <div className="order-2 lg:order-1">
-          <h1 className="max-w-[15ch] text-[clamp(2rem,1.4rem+2.8vw,3.7rem)]">Jewellery, bags and small things made to be kept</h1>
-          <p className="mt-3 max-w-[46ch] text-[1.08rem] text-[#c9cfdb]">Pieces from our own studio and independent Indian makers, delivered to your door.</p>
+          <h1 className="max-w-[15ch] text-[clamp(2rem,1.4rem+2.8vw,3.7rem)]">{words.title}</h1>
+          <p className="mt-3 max-w-[46ch] text-[1.08rem] text-[#c9cfdb]">{words.body}</p>
           <div className="mt-5 flex flex-wrap gap-3">
             {open ? <Link href="/shop?sort=newest" className="btn btn-light">Shop new arrivals</Link> : <Link href="/categories" className="btn btn-light">Browse categories</Link>}
             {deals && <Link href="/shop?deals=1&sort=discount" className="btn btn-dark">See offers</Link>}
@@ -119,14 +119,14 @@ export default async function Home() {
   const open = shelves.length > 0;
   return <>
     <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", name: brand.name, url: brand.siteUrl, potentialAction: { "@type": "SearchAction", target: `${brand.siteUrl}/shop?q={search_term_string}`, "query-input": "required name=search_term_string" } }} />
-    <JsonLd data={{ "@context": "https://schema.org", "@type": "Organization", name: brand.name, url: brand.siteUrl, logo: `${brand.siteUrl}/icons/icon-512.png`, sameAs: [brand.instagram] }} />
-    {banners.length ? <Banners banners={banners} /> : <Hero photos={photos} deals={shelves.some(s => s.kind === "deals")} open={open} />}
+    <JsonLd data={{ "@context": "https://schema.org", "@type": "Organization", name: brand.name, url: brand.siteUrl, logo: `${brand.siteUrl}/icons/icon-512.png`, sameAs: [settings.contact.instagram] }} />
+    {banners.length ? <Banners banners={banners} /> : <Hero words={settings.welcome} photos={photos} deals={shelves.some(s => s.kind === "deals")} open={open} />}
     <Promises settings={settings} />
     <CategoryRail categories={categories} covers={covers} />
     <div className="wrap grid gap-10 pt-2 lg:gap-18 lg:pt-8">
       {!open && <section className="grid gap-5 border-y py-8 lg:grid-cols-[1fr_auto] lg:items-center">
         <div><h2>New pieces are on their way</h2><p className="mt-2 max-w-[56ch] text-slate">Nothing is on sale here this minute. See our latest work on Instagram, or message us to have something made for you.</p></div>
-        <div className="flex flex-wrap gap-3"><a href={brand.instagram} target="_blank" rel="noreferrer" className="btn btn-main">See our Instagram</a><a href={whatsappLink("Hello Kurinji Creations, I would like to have something made.")} target="_blank" rel="noreferrer" className="btn btn-line">Message us on WhatsApp</a></div>
+        <div className="flex flex-wrap gap-3"><a href={settings.contact.instagram} target="_blank" rel="noreferrer" className="btn btn-main">See our Instagram</a><a href={whatsappLink("Hello Kurinji Creations, I would like to have something made.", settings.contact.whatsapp)} target="_blank" rel="noreferrer" className="btn btn-line">Message us on WhatsApp</a></div>
       </section>}
       {shelves.slice(0, 2).map(s => <ShelfView key={s.id} shelf={s} />)}
       {open && <Budgets products={all} />}

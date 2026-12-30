@@ -19,7 +19,7 @@ export const getViewer = cache(async () => {
 
 export async function requireViewer(next: string) {
   const viewer = await getViewer();
-  if (!viewer) redirect(`/login?next=${encodeURIComponent(next)}`);
+  if (!viewer) redirect(`${next.startsWith("/admin") ? "/admin" : ""}/login?next=${encodeURIComponent(next)}`);
   return viewer;
 }
 

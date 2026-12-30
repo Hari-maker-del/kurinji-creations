@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
+import { brand } from "@/lib/brand";
 import { createClient } from "@/lib/supabase/client";
 import type { BagItem } from "@/lib/types";
 import { Photo } from "./photo";
@@ -10,6 +11,8 @@ import { Photo } from "./photo";
 type ToastOptions = { bad?: boolean; href?: string; action?: string; onAction?: () => void; photo?: string | null; detail?: string };
 type Toast = ToastOptions & { id: number; text: string };
 type Store = {
+  /** The number staff set in Pages and text. */
+  whatsapp: string;
   ready: boolean; user: User | null;
   bag: BagItem[]; count: number;
   addToBag: (item: { product_id: string; variant_id?: string | null; quantity?: number; photo?: string | null; name?: string }) => void;
@@ -51,7 +54,7 @@ function localBag(): BagItem[] {
   return Array.isArray(now) ? now : [];
 }
 
-export function StoreProvider({ children }: { children: React.ReactNode }) {
+export function StoreProvider({ children, whatsapp = brand.whatsapp }: { children: React.ReactNode; whatsapp?: string }) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [bag, setBag] = useState<BagItem[]>([]);
@@ -197,8 +200,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (!compare.includes(id)) toast(`Added to compare (${next.length} of 4)`, { href: "/compare", action: "Compare" });
     },
     clearCompare: () => { setCompare([]); writeJson(COMPARE, []); },
-    toast, toasts,
-  }), [ready, user, bag, update, wishlist, toggleWish, refreshWishlist, compare, toast, toasts]);
+    toast, toasts, whatsapp,
+  }), [whatsapp, ready, user, bag, update, wishlist, toggleWish, refreshWishlist, compare, toast, toasts]);
 
   return <Ctx.Provider value={value}>{children}<Toasts toasts={toasts} close={id => setToasts(t => t.filter(x => x.id !== id))} /></Ctx.Provider>;
 }

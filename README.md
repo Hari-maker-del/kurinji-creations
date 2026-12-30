@@ -4,7 +4,7 @@ A mobile-first marketplace for fashion accessories: store, seller portal and sto
 
 - **Store** `/`: search, categories, product pages, bag, checkout, orders, returns, rewards, support
 - **Seller portal** `/seller`: application, listings, stock, orders, returns, coupons, ads, payouts
-- **Store admin** `/admin`: approvals, orders, refunds, sellers, home page, coupons, delivery areas, roles, reports
+- **Store admin** `/admin`, with its own sign-in at `/admin/login`: approvals, orders, refunds, customers, sellers, home page, every page and text, coupons, delivery areas, roles, reports, and a record of each staff change
 
 What is done, tested and blocked: [MASTER_FEATURE_CHECKLIST.md](MASTER_FEATURE_CHECKLIST.md).
 

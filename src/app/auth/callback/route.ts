@@ -13,5 +13,5 @@ export async function GET(request: NextRequest) {
     if (!error) return NextResponse.redirect(new URL(next, origin));
   }
 
-  return NextResponse.redirect(new URL("/login?error=google", origin));
+  return NextResponse.redirect(new URL(next.startsWith("/admin") ? "/admin/login?error=link" : "/login?error=google", origin));
 }

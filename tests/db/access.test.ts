@@ -10,7 +10,7 @@ test("only the listed functions can be called without signing in, and every tabl
 });
 test("visitors and shoppers cannot read private tables", async () => {
   const shopper = (await newUser()).client;
-  for (const t of ["store_orders", "seller_private", "seller_documents", "staff_members", "audit_logs", "refunds", "seller_ledger", "addresses", "newsletter_subscribers", "promo_codes", "store_loyalty_accounts", "support_tickets", "payment_transactions", "search_log"])
+  for (const t of ["store_orders", "seller_private", "seller_documents", "staff_members", "audit_logs", "refunds", "seller_ledger", "addresses", "newsletter_subscribers", "promo_codes", "store_loyalty_accounts", "support_tickets", "payment_transactions", "search_log", "order_notes"])
     for (const c of [anon, shopper]) expect((await c.from(t).select("*")).data ?? [], t).toEqual([]);
 });
 test("a shopper cannot raise their own role, edit products, or mark orders paid", async () => {
@@ -75,4 +75,32 @@ test("a seller's commission, review note and the staff seller list stay private"
 test("marketing staff can change the announcement but no other setting", async () => {
   const u = await newUser(); await sql.query("insert into staff_members(user_id,role) values($1,'product_manager')", [u.id]);
   const set = (key: string, value: object) => u.client.from("store_settings").update({ value }).eq("key", key).select("key"); expect((await set("announcement", { text: "", href: "" })).data).toHaveLength(1); expect((await set("cod", { enabled: false })).data ?? []).toHaveLength(0);
+});
+test("only staff can use the admin editing functions, each within their role", async () => {
+  const shopper = await newUser(), helper = await newUser(), owner = await as("owner"), seller = await as("seller"), sid = await sellerId(), p = await product(), o = await order([{ product_id: p.id, quantity: 1 }], {}, shopper.id);
+  const calls: [string, object][] = [["customer_detail", { p_id: shopper.id }], ["rename_customer", { p_id: shopper.id, p_name: "Someone" }], ["update_order_details", { p_order: o.id, p: {} }], ["add_order_note", { p_order: o.id, p_body: "x" }], ["admin_update_seller", { p_id: sid, p: { business_name: "Mine now" } }], ["adjust_store_loyalty_points", { p_account_id: sid, p_points: 5, p_reason: "because" }]];
+  for (const c of [shopper.client, seller]) { for (const [fn, args] of calls) await expect(rpc(c, fn, args), fn).rejects.toThrow(/permission/); await expect(rpc(c, "admin_feed", {})).rejects.toThrow(/Staff only/); }
+  for (const c of [anon, shopper.client]) { expect((await c.from("site_pages").insert({ slug: "hello", title: "Hello" })).error).toBeTruthy(); expect((await c.from("site_faqs").insert({ topic: "Orders", question: "Is this ok?", answer: "no" })).error).toBeTruthy(); await c.from("store_settings").update({ value: { whatsapp: "9000000000" } }).eq("key", "contact"); }
+  expect((await sql.query("select value from store_settings where key='contact'")).rows[0].value).toEqual({});
+  // The support role sees customers but cannot move a seller's money, edit an owner, or see sellers in the feed.
+  await rpc(owner, "set_staff_role", { p_email: helper.email, p_role: "support" }); expect((await rpc(helper.client, "customer_detail", { p_id: shopper.id })).orders).toHaveLength(1);
+  await expect(rpc(helper.client, "admin_update_seller", { p_id: sid, p: { bank_account: "999999999" } })).rejects.toThrow(/permission/); await expect(rpc(helper.client, "rename_customer", { p_id: (await sql.query("select user_id from store_admins limit 1")).rows[0].user_id, p_name: "Nope" })).rejects.toThrow(/full access/);
+  expect((await rpc(helper.client, "admin_feed", { p_limit: 50 })).map((f: any) => f.kind)).not.toContain("seller");
+  // A manager can edit a shop's name but not where its money goes.
+  await rpc(owner, "set_staff_role", { p_email: helper.email, p_role: "admin" }); await expect(rpc(helper.client, "admin_update_seller", { p_id: sid, p: { bank_account: "999999999" } })).rejects.toThrow(/full access/);
+});
+test("staff can correct an order's address until it is sent, and the record keeps both values", async () => {
+  const owner = await as("owner"), u = await newUser(), p = await product(), o = await order([{ product_id: p.id, quantity: 1 }], {}, u.id); await pay(o.id); const before = await row("store_orders", o.id);
+  const to = { name: "Meena R", phone: "9345000009", email: "Meena@Demo.test", line1: "14 Lake View Road", line2: "", city: "Chennai", state: "Tamil Nadu", pincode: "600001" };
+  await expect(rpc(owner, "update_order_details", { p_order: o.id, p: { ...to, pincode: "12" } })).rejects.toThrow(/PIN code/); await rpc(owner, "update_order_details", { p_order: o.id, p: { ...to, total_paise: 1, payment_status: "refunded" } });
+  const now = await row("store_orders", o.id); expect([now.customer_name, now.phone, now.email, now.address, now.shipping_address.line1]).toEqual(["Meena R", "9345000009", "meena@demo.test", "14 Lake View Road\nChennai, Tamil Nadu 600001", "14 Lake View Road"]); expect([now.total_paise, now.payment_status]).toEqual([before.total_paise, before.payment_status]);
+  const log = (await sql.query("select detail,before from audit_logs where entity='store_orders' and entity_id=$1", [o.id])).rows[0]; expect([log.before.name, log.detail.name]).toEqual([before.customer_name, "Meena R"]);
+  await rpc(owner, "add_order_note", { p_order: o.id, p_body: "Called, will be home after six" }); expect((await owner.from("order_notes").select("body").eq("order_id", o.id)).data).toHaveLength(1); expect((await u.client.from("order_notes").select("body")).data).toEqual([]);
+  await deliver(owner, await itemsOf(o.id)); await expect(rpc(owner, "update_order_details", { p_order: o.id, p: to })).rejects.toThrow(/can no longer change/);
+});
+test("bank details never reach the activity record, and the seller hears about the change", async () => {
+  const owner = await as("owner"), sid = await sellerId(); const was = (await sql.query("select bank_account from seller_private where seller_id=$1", [sid])).rows[0].bank_account;
+  await rpc(owner, "admin_update_seller", { p_id: sid, p: { bank_account: "987654321012" } }); const log = (await sql.query("select detail::text d,before::text b from audit_logs where entity='sellers' and entity_id=$1 order by id desc limit 1", [sid])).rows[0];
+  expect(log.d).toContain("changed"); expect(log.d + log.b).not.toContain("987654321012"); expect(log.b).not.toContain(was);
+  expect((await sql.query("select title from notifications n join sellers s on s.owner_user_id=n.user_id where s.id=$1 order by n.created_at desc limit 1", [sid])).rows[0].title).toBe("Our team updated your shop details"); await sql.query("update seller_private set bank_account=$2 where seller_id=$1", [sid, was]);
 });

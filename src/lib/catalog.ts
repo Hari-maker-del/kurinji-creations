@@ -1,5 +1,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
+import { brand } from "./brand";
+import { amounts, fill, mergePages, type Faq, type SitePage } from "./pages";
 import { publicClient } from "./supabase/public";
 import type { Category, CategoryNode, ProductCard, SearchResult } from "./types";
 
@@ -29,14 +31,34 @@ export async function getCategoryTree(): Promise<CategoryNode[]> {
 }
 
 export type Announcement = { text: string; href: string };
-export const getSettings = cached("settings", async () => {
+export const welcomeText = { title: "Jewellery, bags and small things made to be kept", body: "Pieces from our own studio and independent Indian makers, delivered to your door." };
+export type Settings = Awaited<ReturnType<typeof getSettings>>;
+export const getSettings = cached("settings-2", async () => {
   const { data } = (await publicClient()?.from("store_settings").select("key,value")) ?? {};
   const all = Object.fromEntries((data ?? []).map(r => [r.key, r.value]));
+  const contact = (all.contact ?? {}) as { whatsapp?: string; instagram?: string; email?: string; tagline?: string }, welcome = (all.welcome ?? {}) as { title?: string; body?: string };
+  const digits = (contact.whatsapp ?? "").replace(/\D/g, "");
   return {
+    contact: { whatsapp: digits.length === 10 ? `91${digits}` : digits.length > 10 ? digits : brand.whatsapp, instagram: /^https:\/\/\S+$/.test(contact.instagram ?? "") ? contact.instagram! : brand.instagram, email: contact.email || null, tagline: contact.tagline || brand.tagline },
+    welcome: { title: welcome.title || welcomeText.title, body: welcome.body || welcomeText.body },
     announcement: (all.announcement ?? { text: "", href: "" }) as Announcement,
     shipping: (all.shipping ?? {}) as { standard_paise?: number; free_above_paise?: number | null; express_paise?: number | null; gift_wrap_paise?: number | null },
     cod: (all.cod ?? {}) as { enabled?: boolean; fee_paise?: number; max_order_paise?: number },
   };
+});
+
+/** Every published page, staff edits included, with today's amounts filled in. */
+export const getPages = cached("pages", async (): Promise<SitePage[]> => {
+  const [{ data }, settings] = await Promise.all([publicClient()?.from("site_pages").select("slug,title,summary,body,is_published").eq("is_published", true).order("title") ?? { data: null }, getSettings()]);
+  const values = amounts(settings); return mergePages((data ?? []) as SitePage[]).map(p => ({ ...p, body: fill(p.body, values) }));
+});
+export const getPage = async (slug: string) => (await getPages()).find(p => p.slug === slug) ?? null;
+/** Help questions grouped by topic, in the order staff gave them. */
+export const getFaqs = cached("faqs", async () => {
+  const [{ data }, settings] = await Promise.all([publicClient()?.from("site_faqs").select("id,topic,question,answer").eq("is_active", true).order("sort_order") ?? { data: null }, getSettings()]);
+  const values = amounts(settings); const groups = new Map<string, [string, string][]>();
+  for (const f of (data ?? []) as Faq[]) { const answer = fill(f.answer, values).split("\n").join(" ").trim(); if (answer) groups.set(f.topic, [...(groups.get(f.topic) ?? []), [f.question, answer]]); }
+  return [...groups].map(([group, items]) => ({ group, items }));
 });
 
 export type Banner = { id: string; title: string; body: string | null; image_url: string | null; cta_label: string; href: string };

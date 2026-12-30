@@ -9,7 +9,7 @@ import type { CategoryNode } from "@/lib/types";
 import { useStore } from "../store-provider";
 import { Logo } from "./logo";
 
-export function Footer({ categories }: { categories: CategoryNode[] }) {
+export function Footer({ categories, contact }: { categories: CategoryNode[]; contact: { whatsapp: string; instagram: string; email: string | null; tagline: string } }) {
   const path = usePathname();
   const { toast } = useStore();
   const [email, setEmail] = useState("");
@@ -36,13 +36,13 @@ export function Footer({ categories }: { categories: CategoryNode[] }) {
       <div className="wrap grid gap-6 pt-9 lg:grid-cols-[1.4fr_2fr] lg:pt-14">
         <div className="max-w-md">
           <Logo dark />
-          <p className="mt-3 text-[#c9cfdb]">{brand.tagline}.</p>
+          <p className="mt-3 text-[#c9cfdb]">{contact.tagline.replace(/\.$/, "")}.</p>
           <form onSubmit={subscribe} className="mt-6">
             <label className="field"><span>New arrivals and offers, by email</span>
               <span className="flex gap-2"><input className="input min-w-0 flex-1 text-ink" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="Your email" autoComplete="email" /><button className="btn btn-light" disabled={busy}>Sign up</button></span>
             </label>
           </form>
-          <p className="mt-5 flex gap-6"><a className="tap underline underline-offset-4" href={whatsappLink()} target="_blank" rel="noreferrer">WhatsApp</a><a className="tap underline underline-offset-4" href={brand.instagram} target="_blank" rel="noreferrer">Instagram</a></p>
+          <p className="mt-5 flex flex-wrap gap-x-6"><a className="tap underline underline-offset-4" href={whatsappLink(undefined, contact.whatsapp)} target="_blank" rel="noreferrer">WhatsApp</a><a className="tap underline underline-offset-4" href={contact.instagram} target="_blank" rel="noreferrer">Instagram</a>{contact.email && <a className="tap break-all underline underline-offset-4" href={`mailto:${contact.email}`}>{contact.email}</a>}</p>
         </div>
         <div className="sm:grid sm:grid-cols-3 sm:gap-8">
           {groups.map(([title, links]) => <nav key={title} aria-label={title} className="border-b border-white/15 last:border-0 sm:border-0">

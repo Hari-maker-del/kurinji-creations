@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CircleCheck, Clock3, FileText } from "lucide-react";
 import { openOrder } from "@/lib/order-access";
 import { whatsappLink } from "@/lib/brand";
+import { getSettings } from "@/lib/catalog";
 import { dayTime, money, shortDay, statusLabel } from "@/lib/format";
 import { orderTotal } from "@/lib/payments/confirm";
 import { Photo } from "../photo";
@@ -35,7 +36,7 @@ export async function OrderDetail({ id, token, signedInOwner, justPlaced }: { id
   const mine = Boolean(signedInOwner && o.user_id === signedInOwner);
   const waiting = ["pending", "failed"].includes(o.payment_status) && o.stock_held;
   const total = orderTotal(o);
-  const help = whatsappLink(`Hello Kurinji Creations, I need help with order #${o.order_number}.`);
+  const help = whatsappLink(`Hello Kurinji Creations, I need help with order #${o.order_number}.`, (await getSettings()).contact.whatsapp);
   return <>
     {justPlaced && <ClearPlaced />}
     {justPlaced && !waiting && o.status !== "cancelled" && <div className="note note-good mb-6 flex items-start gap-3 !p-5"><CircleCheck size={28} className="shrink-0" aria-hidden /><div><h2>Order placed. Thank you!</h2><p className="mt-1">{o.email ? `We are emailing the details to ${o.email}.` : "Keep this page to follow your order."} {o.payment_method === "cod" && `Please keep ${money(total)} ready for the courier.`}</p></div></div>}

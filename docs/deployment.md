@@ -12,7 +12,7 @@ Do these in order. Try everything on a separate Supabase project and Razorpay Te
    select cron.schedule('release-unpaid-orders','*/5 * * * *',$$select public.expire_unpaid_orders()$$);
    ```
    Or call `GET /api/cron/expire-orders` with `Authorization: Bearer <CRON_SECRET>` from any scheduler.
-7. **First owner:** sign up in the store, then run `insert into store_admins(user_id) select id from auth.users where email='<owner email>';`
+7. **First owner:** sign up in the store, then run `insert into store_admins(user_id) select id from auth.users where email='<owner email>';` They then sign in at `/admin/login`. For its password reset email, add `<site>/auth/callback` to the redirect URLs in Supabase Auth.
 8. **In admin:** delivery areas, delivery charges, pay on delivery rules, categories, home page, then products. Real delivery days and charges are the owner's decision; the defaults are examples.
 9. **Have the terms, privacy and returns pages checked** by someone qualified, and add the registered business name, address and grievance contact.
 10. **Place one real order for a small amount**, refund it, and check the emails.
