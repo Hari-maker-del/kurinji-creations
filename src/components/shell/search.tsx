@@ -16,7 +16,7 @@ type Recogniser = { lang: string; interimResults: boolean; start: () => void; st
 const RECENT = "kurinji_recent_searches_v1";
 const nothing: Suggestions = { categories: [], brands: [], products: [] };
 
-export function SearchBox({ photoSearch }: { photoSearch: boolean }) {
+export function SearchBox({ photoSearch, short = false }: { photoSearch: boolean; short?: boolean }) {
   const router = useRouter();
   const { toast } = useStore();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -86,7 +86,7 @@ export function SearchBox({ photoSearch }: { photoSearch: boolean }) {
   const q = term.trim();
   return <>
     <button type="button" onClick={show} className="flex min-h-12 w-full items-center gap-3 rounded-[10px] bg-mist px-4 text-left text-slate hover:bg-line/60" aria-haspopup="dialog">
-      <SearchIcon size={20} aria-hidden /><span className="truncate">Search jewellery, bags, watches</span>
+      <SearchIcon size={20} aria-hidden /><span className="truncate">{short ? <><span className="lg:hidden">Search products</span><span className="hidden lg:inline">Search jewellery, bags, watches</span></> : "Search jewellery, bags, watches"}</span>
     </button>
     <dialog ref={dialog} onClose={() => setOpen(false)} aria-label="Search" onClick={e => { if (e.target === dialog.current) hide(); }}
       className="fixed inset-0 h-dvh w-full bg-paper lg:mx-auto lg:mt-3 lg:h-fit lg:max-h-[80dvh] lg:w-[760px] lg:rounded-[14px]">

@@ -17,6 +17,6 @@ export default async function Overview() {
     .filter(t => t[0].split(" ").some(v.can) && t[1]).map(([, c, one, what, href, icon]) => ({ n: c!, one, what, href, icon }));
   return <><Head title={v.name ? `Hello, ${v.name.split(" ")[0]}` : "Overview"} /><Tasks tasks={tasks} />
     {report && <section className="mt-8"><h2 className="mb-3">Last 30 days</h2><Stats><Stat label="Sales" value={money(report.gmv_paise)} note={change(report.gmv_paise, before?.gmv_paise, 30)} href="/admin/analytics" /><Stat label="Orders" value={report.orders.toLocaleString("en-IN")} note={change(report.orders, before?.orders, 30)} /><Stat label="Customer accounts" value={(n.customers ?? 0).toLocaleString("en-IN")} /><Stat label="Sellers" value={(n.sellers ?? 0).toLocaleString("en-IN")} /></Stats></section>}
-    <div className={`mt-5 grid items-start gap-5 ${report && orders.length ? "lg:grid-cols-[1.5fr_1fr]" : ""}`}>{report && <DailyChart days={report.daily} />}
+    <div className={`mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 ${report && orders.length ? "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]" : ""}`}>{report && <DailyChart days={report.daily} />}
       {orders.length > 0 && <section className="panel !pb-0"><div className="flex items-center justify-between gap-3"><h2>Latest orders</h2><Link href="/admin/orders" className="tap link">All orders</Link></div><OrderRows rows={orders} brief /></section>}</div></>;
 }

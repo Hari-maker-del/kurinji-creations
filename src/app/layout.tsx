@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { fonts } from "@/fonts";
 import { brand } from "@/lib/brand";
 import { Going } from "@/components/shell/going";
 import { ServiceWorker } from "@/components/shell/service-worker";
@@ -20,5 +21,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#10183a" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en-IN"><body><Going />{children}<ServiceWorker /></body></html>;
+  return <html lang="en-IN" className={fonts}><body><Going />{children}<ServiceWorker /></body></html>;
 }

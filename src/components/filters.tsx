@@ -64,7 +64,7 @@ export function Filters({ facets, total, path }: { facets: Facets; total: number
     <Sheet open={open === "sort"} onClose={() => setOpen(null)} title="Sort by">
       {sorts.map(([v, l]) => <label key={v} className="check"><input type="radio" name="sort" checked={sort === v} onChange={() => { set("sort", v === "relevance" ? null : v); setOpen(null); }} />{l}</label>)}
     </Sheet>
-    <Sheet open={open === "filter"} onClose={() => setOpen(null)} title="Filter" foot={<><button type="button" className="btn btn-line" onClick={clear} disabled={!active.length}>Clear</button><button type="button" className="btn btn-main" onClick={() => setOpen(null)}>{pending ? "Updating" : `Show ${plural(total, "product")}`}</button></>}>
+    <Sheet open={open === "filter"} onClose={() => setOpen(null)} title="Filter" foot={<><button type="button" className="btn btn-line" onClick={clear} disabled={!active.length}>Clear</button><button type="button" className="btn btn-main flex-[2] whitespace-nowrap" onClick={() => setOpen(null)}>{pending ? "Updating" : `Show ${plural(total, "product")}`}</button></>}>
       {body}
     </Sheet>
   </>;

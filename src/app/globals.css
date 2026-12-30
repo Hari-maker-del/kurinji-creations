@@ -1,12 +1,12 @@
 @import "tailwindcss";
-@import "@fontsource-variable/anek-tamil/standard.css";
-@import "@fontsource/marcellus/latin-400.css";
 
 /* Colours come from the logo: sapphire and silver on navy, with the violet of the kurinji flower. */
-@theme {
-  --font-sans: "Anek Tamil Variable", "Noto Sans Tamil", system-ui, sans-serif;
-  --font-mark: "Marcellus", Georgia, serif;
+@theme inline {
+  --font-sans: var(--anek-rupee), var(--anek-tamil), var(--anek), "Noto Sans Tamil", system-ui, sans-serif;
+  --font-mark: var(--marcellus), Georgia, serif;
+}
 
+@theme {
   --color-paper: #ffffff;
   --color-mist: #f3f5fa;
   --color-line: #dde2ec;
@@ -35,17 +35,19 @@
   --bottom-nav: 0px;
   --petal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 124' preserveAspectRatio='none'%3E%3Cpath d='M50 0C74 20 100 44 100 76C100 104 78 124 50 124S0 104 0 76C0 44 26 20 50 0Z'/%3E%3C/svg%3E");
 }
-/* On phones the logo row scrolls away and search stays. --header is how much of the header remains on screen. */
+/* On phones the home page has a logo row that scrolls away while search stays; every other page fits both in one row.
+   --header is how much of the header remains on screen. */
 @media (width < 1024px) { :root { --bottom-nav: calc(60px + env(safe-area-inset-bottom)); --header-hide: 51px; --header: 62px; } }
-/* A product page swaps the tab bar for its own buy bar, so it keeps the whole header, bag included. */
-@media (width < 1024px) { :root:has(.product-page) { --bottom-nav: env(safe-area-inset-bottom); --header-hide: 0px; --header: 113px; } }
+@media (width < 1024px) { :root:has(.one-row) { --header-hide: 0px; --header: 61px; } }
+/* A product page swaps the tab bar for its own buy bar. */
+@media (width < 1024px) { :root:has(.product-page) { --bottom-nav: env(safe-area-inset-bottom); } }
 @media (width >= 768px) { :root { --gutter: 28px; } }
 @media (width >= 1280px) { :root { --gutter: 40px; } }
 
 @layer base {
   *, ::before, ::after { border-color: var(--color-line); }
   html { -webkit-text-size-adjust: 100%; scroll-padding-top: 130px; scroll-padding-bottom: calc(var(--bottom-nav) + 90px); }
-  body { font-family: var(--font-sans); color: var(--color-ink); background: var(--color-paper); font-size: 16px; line-height: 1.5; font-stretch: 98%; min-height: 100dvh; overflow-wrap: break-word; }
+  body { font-family: var(--anek-rupee), var(--anek-tamil), var(--anek), "Noto Sans Tamil", system-ui, sans-serif; color: var(--color-ink); background: var(--color-paper); font-size: 16px; line-height: 1.5; font-stretch: 98%; min-height: 100dvh; overflow-wrap: break-word; }
   h1, h2, h3 { font-stretch: 86%; font-weight: 600; line-height: 1.15; text-wrap: balance; }
   h1 { font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.6rem); }
   h2 { font-size: clamp(1.35rem, 1.2rem + 0.8vw, 1.85rem); }
@@ -85,6 +87,7 @@
   .link { color: var(--color-sapphire); font-weight: 500; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
   .link:hover { text-decoration-thickness: 2px; }
   .tap { display: inline-flex; align-items: center; min-height: 44px; }
+  @media (width < 1024px) { .tap { min-width: 44px; } }
 
   .input { width: 100%; min-height: 48px; padding: 10px 14px; border: 1.5px solid var(--color-silver); border-radius: 8px; background: var(--color-paper); font-size: 16px; box-shadow: inset 0 2px 3px rgb(16 24 58 / .09); }
   textarea.input { min-height: 104px; }

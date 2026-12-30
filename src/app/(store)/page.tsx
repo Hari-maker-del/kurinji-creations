@@ -22,7 +22,7 @@ function Hero({ photos, deals, open }: { photos: Petal[]; deals: boolean; open: 
   const petals: Petal[] = photos.length >= 3 ? photos.slice(0, 3) : ["earrings", "necklaces", "handbags"].map(slug => ({ slug, href: `/category/${slug}`, name: slug }));
   return (
     <section data-tilt="12" className="overflow-clip bg-ink text-white">
-      <div className="wrap grid items-center gap-10 pb-8 pt-6 lg:grid-cols-[1fr_1.15fr] lg:gap-10 lg:pb-18 lg:pt-12">
+      <div className="wrap grid items-center gap-7 pb-7 pt-4 sm:gap-10 sm:pt-6 lg:grid-cols-[1fr_1.15fr] lg:gap-10 lg:pb-18 lg:pt-12">
         <div className="order-2 lg:order-1">
           <h1 className="max-w-[15ch] text-[clamp(2rem,1.4rem+2.8vw,3.7rem)]">Jewellery, bags and small things made to be kept</h1>
           <p className="mt-3 max-w-[46ch] text-[1.08rem] text-[#c9cfdb]">Pieces from our own studio and independent Indian makers, delivered to your door.</p>
@@ -31,7 +31,7 @@ function Hero({ photos, deals, open }: { photos: Petal[]; deals: boolean; open: 
             {deals && <Link href="/shop?deals=1&sort=discount" className="btn btn-dark">See offers</Link>}
           </div>
         </div>
-        <div className="order-1 mx-auto bloom w-full max-w-[560px] lg:order-2 lg:max-w-none">
+        <div className="order-1 mx-auto bloom w-full max-w-[272px] sm:max-w-[560px] lg:order-2 lg:max-w-none">
           {petals.map(p => (
             <Link key={p.href} href={p.href} aria-label={p.name} className="petal-block">
               <span className="petal block">{p.slug ? <span className="absolute inset-0 grid place-items-center pt-[14%]"><CategoryArt slug={p.slug} className="w-[56%]" /></span> : <Photo src={p.src} alt="" sizes="(max-width: 1024px) 45vw, 330px" priority />}</span>
@@ -123,7 +123,7 @@ export default async function Home() {
     {banners.length ? <Banners banners={banners} /> : <Hero photos={photos} deals={shelves.some(s => s.kind === "deals")} open={open} />}
     <Promises settings={settings} />
     <CategoryRail categories={categories} covers={covers} />
-    <div className="wrap grid gap-12 pt-5 lg:gap-18 lg:pt-8">
+    <div className="wrap grid gap-10 pt-2 lg:gap-18 lg:pt-8">
       {!open && <section className="grid gap-5 border-y py-8 lg:grid-cols-[1fr_auto] lg:items-center">
         <div><h2>New pieces are on their way</h2><p className="mt-2 max-w-[56ch] text-slate">Nothing is on sale here this minute. See our latest work on Instagram, or message us to have something made for you.</p></div>
         <div className="flex flex-wrap gap-3"><a href={brand.instagram} target="_blank" rel="noreferrer" className="btn btn-main">See our Instagram</a><a href={whatsappLink("Hello Kurinji Creations, I would like to have something made.")} target="_blank" rel="noreferrer" className="btn btn-line">Message us on WhatsApp</a></div>

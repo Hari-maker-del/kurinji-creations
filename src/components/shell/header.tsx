@@ -36,20 +36,22 @@ export function Header({ categories, announcement, photoSearch }: { categories: 
   const path = usePathname();
   const bare = path.startsWith("/checkout");
   if (bare) return <header className="border-b"><div className="wrap flex h-16 items-center justify-between"><Logo /><Link href="/cart" className="tap link">Back to bag</Link></div></header>;
+  // On phones only the home page spends a whole row on the name. The tab bar holds the bag, so the header shows it only where that bar is missing.
+  const home = path === "/", product = path.startsWith("/products/");
   return <>
     {announcement.text && (announcement.href?.startsWith("/")
       ? <Link href={announcement.href} className="block bg-ink px-4 py-2.5 text-center font-medium text-white">{announcement.text}</Link>
       : <p className="bg-ink px-4 py-2.5 text-center font-medium text-white">{announcement.text}</p>)}
-    <header className="sticky top-[calc(var(--header-hide,0px)*-1)] z-40 border-b bg-paper">
-      <div className="wrap flex flex-wrap items-center gap-x-6 pb-2.5 pt-1.5 lg:flex-nowrap lg:py-3">
-        <Logo />
-        <div className="ml-auto flex items-center lg:order-3 lg:ml-0">
-          <Link href="/account/notifications" className="icon-btn relative" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}><Bell size={22} />{unread > 0 && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-paper bg-violet" />}</Link>
+    <header className={`${home ? "" : "one-row"} sticky top-[calc(var(--header-hide,0px)*-1)] z-40 border-b bg-paper`}>
+      <div className={`wrap flex items-center lg:gap-x-6 lg:py-3 ${home ? "flex-wrap gap-x-6 pb-2.5 pt-1.5 lg:flex-nowrap" : "gap-x-2.5 py-1.5"}`}>
+        <Logo short={!home} />
+        <div className={`flex items-center lg:order-3 lg:ml-0 ${home ? "ml-auto" : "order-3 -mr-2.5 lg:mr-0"}`}>
+          <Link href="/account/notifications" className={`icon-btn relative ${product ? "hidden lg:inline-grid" : ""}`} aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}><Bell size={22} />{unread > 0 && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-paper bg-violet" />}</Link>
           <Link href="/account" className="icon-btn hidden lg:inline-grid" aria-label={user ? "Your account" : "Sign in"}><UserIcon size={22} /></Link>
           <Link href="/wishlist" className="icon-btn relative hidden lg:inline-grid" aria-label={`Wishlist, ${wishlist.length} saved`}><Heart size={22} /><Count n={wishlist.length} /></Link>
-          <Link href="/cart" className="icon-btn relative" aria-label={`Bag, ${count} items`}><ShoppingBag size={22} /><Count n={count} /></Link>
+          <Link href="/cart" className={`icon-btn relative ${product ? "" : "hidden lg:inline-grid"}`} aria-label={`Bag, ${count} items`}><ShoppingBag size={22} /><Count n={count} /></Link>
         </div>
-        <div className="mt-1 w-full lg:order-2 lg:mt-0 lg:flex-1"><SearchBox photoSearch={photoSearch} /></div>
+        <div className={`min-w-0 lg:order-2 lg:mt-0 lg:flex-1 ${home ? "mt-1 w-full" : "order-2 flex-1"}`}><SearchBox photoSearch={photoSearch} short={!home} /></div>
       </div>
       <nav aria-label="Categories" className="hidden border-t lg:block">
         <ul className="wrap relative flex gap-7">

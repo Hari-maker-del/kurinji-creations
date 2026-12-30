@@ -27,3 +27,14 @@ test("seller portal", async ({ page }) => { test.slow(); await signIn(page, "sel
 test("admin: daily work", async ({ page }) => { test.slow(); await signIn(page, "owner@demo.test", "/admin"); const seller = (await one("select id from sellers where not is_house limit 1")).id; await check(page, ["/admin", ...["orders", "orders?show=ship", "returns", "refunds", "support", "products", "products/new", "categories", "inventory", "reviews", "reviews?show=questions", "sellers", `sellers/${seller}`].map(p => `/admin/${p}`)]); });
 test("admin: store and reports", async ({ page }) => { test.slow(); await signIn(page, "owner@demo.test", "/admin"); const seller = (await one("select id from sellers where not is_house limit 1")).id; await check(page, ["customers", "staff", "home", "promotions", "promotions?show=ads", "delivery", "settings", "analytics", "finance", `finance?seller=${seller}`, "audit"].map(p => `/admin/${p}`)); });
 test("seller application", async ({ page }) => { await signIn(page, "shopper@demo.test", "/seller"); await check(page, ["/seller"]); });
+test("phones first: light lettering, price on the first screen, one-row header", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/products/solitaire-ring");
+  await page.waitForLoadState("networkidle");
+  const bytes = await page.evaluate(async () => { await document.fonts.ready; return (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).filter(r => r.name.includes(".woff2")).reduce((n, r) => n + r.encodedBodySize, 0); });
+  expect(bytes, "font download").toBeGreaterThan(20_000);
+  expect(bytes, "font download").toBeLessThan(100_000);
+  expect((await page.locator("header").first().boundingBox())!.height).toBeLessThan(64);
+  const price = (await page.getByText("₹799", { exact: true }).first().boundingBox())!, bar = (await page.getByRole("button", { name: "Buy now" }).last().boundingBox())!;
+  expect(price.y + price.height, "price sits above the buy bar").toBeLessThan(bar.y);
+});

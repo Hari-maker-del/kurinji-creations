@@ -34,6 +34,11 @@ test("seller fulfils a paid order, takes a return, and staff send the refund", a
   await row.getByRole("button", { name: "Send refund" }).click(); await expect(row).toHaveCount(0);
   expect(await one("select payment_status from store_orders where id=$1", [id])).toEqual({ payment_status: "refunded" });
   expect((await owner.request.post(`/api/admin/refunds/${refund}`, { data: {} })).status()).toBe(409);
+  // With orders to list, both home pages still fit the smallest phone.
+  for (const [staff, path] of [[seller, "/seller/dashboard"], [owner, "/admin"]] as const) {
+    await staff.setViewportSize({ width: 320, height: 700 }); await staff.goto(path); await expect(staff.getByRole("heading", { name: "Latest orders" })).toBeVisible();
+    expect(await staff.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
+  }
   await seller.context().close(); await owner.context().close();
 });
 
