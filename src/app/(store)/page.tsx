@@ -132,10 +132,6 @@ export default async function Home() {
       {open && <Budgets products={all} />}
       {shelves.slice(2).map(s => <ShelfView key={s.id} shelf={s} />)}
       <ForYou />
-      <section className="slab grid items-center gap-5 p-6 sm:grid-cols-[1fr_auto] sm:p-9">
-        <div><h2>Make something people wear? Sell it here.</h2><p className="mt-2 max-w-[60ch]">List your products, ship from your own address and get paid to your bank account. We check every seller before they open.</p><Link href="/sell" className="btn btn-main mt-5">Start selling</Link></div>
-        <div className="hidden gap-2 sm:flex" aria-hidden>{["scrunchies", "brooches", "wallets"].map((slug, i) => <span key={slug} className={`petal-block w-24 lg:w-32 ${i === 1 ? "-translate-y-3" : "translate-y-2"}`}><span className="petal grid place-items-center !bg-white pt-3"><CategoryArt slug={slug} className="w-[56%]" /></span></span>)}</div>
-      </section>
     </div>
   </>;
 }

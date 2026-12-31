@@ -29,6 +29,10 @@ const config: NextConfig = {
       ? [{ protocol: supabase.protocol.replace(":", "") as "http" | "https", hostname: supabase.hostname, port: supabase.port, pathname: "/storage/v1/object/public/**" }]
       : [],
   },
+  // The store sells only its own products, so old links to seller pages open the shop.
+  async redirects() {
+    return ["/sell", "/seller", "/seller/:path*", "/store/:path*"].map(source => ({ source, destination: "/shop", permanent: false }));
+  },
   async headers() {
     return [
       {

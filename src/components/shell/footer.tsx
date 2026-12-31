@@ -27,7 +27,7 @@ export function Footer({ categories, contact }: { categories: CategoryNode[]; co
   const groups: [string, [string, string][]][] = [
     ["Shop", [...categories.map(c => [c.name, `/category/${c.slug}`] as [string, string]), ["Offers", "/shop?deals=1&sort=discount"]]],
     ["Help", [["Track an order", "/track"], ["Returns and refunds", "/help/returns"], ["Delivery", "/help/delivery"], ["Help centre", "/help"], ["Contact support", "/account/support"]]],
-    ["Kurinji", [["Our story", "/about"], ["Sell with us", "/sell"], ["Privacy", "/help/privacy"], ["Terms", "/help/terms"]]],
+    ["Kurinji", [["Our story", "/about"], ["Privacy", "/help/privacy"], ["Terms", "/help/terms"]]],
   ];
   const task = /^\/(account|login|cart)/.test(path);
   return <>

@@ -1,5 +1,5 @@
 type Params = Record<string, string | string[] | undefined>;
-export const listFilters = ["brand", "colour", "size", "material", "sellers"] as const;
+export const listFilters = ["brand", "colour", "size", "material"] as const;
 export const sorts = [["relevance", "Best match"], ["popular", "Most popular"], ["newest", "Newest"], ["price_asc", "Price: low to high"], ["price_desc", "Price: high to low"], ["discount", "Biggest discount"], ["rating", "Highest rated"]] as const;
 export const pageSize = 24;
 
@@ -22,7 +22,6 @@ export function parseFilters(params: Params, fixed: Record<string, unknown> = {}
       ...(rating ? { rating } : {}), ...(discount ? { discount } : {}),
       ...(["women", "men", "kids"].includes(audience ?? "") ? { audience } : {}),
       ...(one(params.in_stock) === "1" ? { in_stock: "1" } : {}), ...(one(params.deals) === "1" ? { deals: "1" } : {}), ...(one(params.featured) === "1" ? { featured: "1" } : {}),
-      ...(one(params.seller) ? { seller: one(params.seller) } : {}),
       sort: sorts.some(([k]) => k === sort) ? sort : "relevance",
       ...fixed, limit: pageSize, offset: (page - 1) * pageSize,
     } as Record<string, unknown>,

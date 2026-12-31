@@ -16,7 +16,7 @@ const couriers = ["India Post", "DTDC", "Delhivery", "Blue Dart", "Ekart", "Prof
 const next: Record<string, [string, string][]> = { shipped: [["out_for_delivery", "Out for delivery"], ["delivered", "Delivered"], ["delivery_failed", "Delivery failed"]], out_for_delivery: [["delivered", "Delivered"], ["delivery_failed", "Delivery failed"]], delivery_failed: [["out_for_delivery", "Try again"], ["delivered", "Delivered"]] };
 
 /** Packs, ships and follows a seller's part of each order. */
-export function SellerOrders({ orders, warehouses, base = "/seller/orders" }: { orders: SellerOrder[]; warehouses: { id: string; name: string; seller_id?: string }[]; base?: string }) {
+export function SellerOrders({ orders, warehouses, base = "/admin/orders" }: { orders: SellerOrder[]; warehouses: { id: string; name: string; seller_id?: string }[]; base?: string }) {
   const { run, busy } = useRun(); const [ship, setShip] = useState<SellerOrder | null>(null); const [courier, setCourier] = useState(couriers[0]);
   const pack = (o: SellerOrder) => { const db = createClient(); return run((async () => { for (const i of o.items.filter(i => ["confirmed", "processing"].includes(i.status))) { const r = await db.rpc("advance_order_item", { p_item: i.id, p_status: "packed" }); if (r.error) return r; } return { error: null }; })(), "Marked as packed"); };
   const ready = (o: SellerOrder) => o.items.filter(i => ["packed", "ready_for_dispatch"].includes(i.status));

@@ -62,8 +62,7 @@ export function CartView() {
           {!quote && !error && <div className="grid gap-4">{active.map(i => <div key={itemKey(i)} className="skeleton h-32" />)}</div>}
           {gone.map(g => { const key = itemKey({ product_id: g.product_id!, variant_id: g.variant_id ?? null }); return <div key={key} className="note note-bad mt-3 flex items-center justify-between gap-3"><span>{g.message}</span><button type="button" className="tap link" onClick={() => remove(key)}>Remove</button></div>; })}
           {[...groups].map(([seller, lines]) => (
-            <section key={seller} className="mt-5" aria-label={`Items from ${seller}`}>
-              {<h2 className="border-b pb-2 text-[1.05rem] font-medium">Sold by {seller}</h2>}
+            <section key={seller} className="mt-5" aria-label="Items in your bag">
               <ul>{lines.map(l => { const key = itemKey(l); const item = active.find(i => itemKey(i) === key); const problem = quote?.problems.find(p => p.product_id === l.product_id && (p.variant_id ?? null) === l.variant_id); return (
                 <li key={key} className="flex gap-4 border-b py-5">
                   <Link href={`/products/${l.slug}`} className="relative h-[124px] w-[98px] shrink-0 overflow-hidden rounded-md bg-mist" aria-hidden tabIndex={-1}><Photo src={l.image} alt="" sizes="98px" /></Link>

@@ -104,3 +104,8 @@ test("bank details never reach the activity record, and the seller hears about t
   expect(log.d).toContain("changed"); expect(log.d + log.b).not.toContain("987654321012"); expect(log.b).not.toContain(was);
   expect((await sql.query("select title from notifications n join sellers s on s.owner_user_id=n.user_id where s.id=$1 order by n.created_at desc limit 1", [sid])).rows[0].title).toBe("Our team updated your shop details"); await sql.query("update seller_private set bank_account=$2 where seller_id=$1", [sid, was]);
 });
+test("nobody can register as a seller", async () => {
+  const p = { business_name: "New shop" };
+  await expect(rpc(anon, "apply_as_seller", { p })).rejects.toThrow(/permission denied/); await expect(rpc((await newUser()).client, "apply_as_seller", { p })).rejects.toThrow(/permission denied/);
+  expect((await sql.query("select count(*)::int n from public.site_faqs where answer ilike '%seller%'")).rows[0].n).toBe(0);
+});

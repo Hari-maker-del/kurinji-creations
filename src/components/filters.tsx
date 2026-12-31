@@ -10,8 +10,8 @@ import { swatch } from "@/lib/colours";
 import { Sheet } from "./sheet";
 
 type Facets = SearchResult["facets"];
-const names: Record<string, string> = { brand: "Brand", colour: "Colour", size: "Size", material: "Material", sellers: "Seller" };
-const facetOf = (f: Facets, key: string): Facet[] => ({ brand: f.brands, colour: f.colours, size: f.sizes, material: f.materials, sellers: f.sellers })[key] ?? [];
+const names: Record<string, string> = { brand: "Brand", colour: "Colour", size: "Size", material: "Material" };
+const facetOf = (f: Facets, key: string): Facet[] => ({ brand: f.brands, colour: f.colours, size: f.sizes, material: f.materials })[key] ?? [];
 
 export function Filters({ facets, total, path }: { facets: Facets; total: number; path: string }) {
   const router = useRouter();

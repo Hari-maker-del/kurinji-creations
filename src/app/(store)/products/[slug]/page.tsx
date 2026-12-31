@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { BadgeCheck, Banknote, RotateCcw, Truck } from "lucide-react";
+import { Banknote, RotateCcw, Truck } from "lucide-react";
 import { brand } from "@/lib/brand";
 import { getCategories, getSettings, rpc } from "@/lib/catalog";
 import { money, percentOff } from "@/lib/format";
@@ -79,13 +79,12 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             <li className="flex gap-3"><Truck size={21} className="mt-0.5 shrink-0 text-sapphire" aria-hidden /><span>{!settings.shipping.standard_paise ? "Free delivery" : freeAbove ? `Free delivery on orders over ${money(freeAbove)}, otherwise ${money(settings.shipping.standard_paise)}` : `Delivery ${money(settings.shipping.standard_paise)}`}</span></li>
             <li className="flex gap-3"><RotateCcw size={21} className="mt-0.5 shrink-0 text-sapphire" aria-hidden /><span>{p.return_days ? `Return or exchange within ${p.return_days} days of delivery` : "This item cannot be returned"}. <Link href="/help/returns" className="link">How returns work</Link></span></li>
             {settings.cod.enabled && <li className="flex gap-3"><Banknote size={21} className="mt-0.5 shrink-0 text-sapphire" aria-hidden /><span>{p.cod_allowed ? "Pay on delivery at eligible PIN codes" : "Online payment only for this item"}</span></li>}
-            {p.sellers && <li className="flex gap-3"><BadgeCheck size={21} className="mt-0.5 shrink-0 text-sapphire" aria-hidden /><span>Sold by <Link href={`/store/${p.sellers.slug}`} className="link">{p.sellers.business_name}</Link></span></li>}
           </ul>
         </div>
       </div>
 
       <div className="mt-10 grid gap-10 border-t pt-8 lg:mt-14 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
-        <section><h2>About this product</h2><div className="mt-3 max-w-[68ch] whitespace-pre-line">{p.description || p.short_description || "The seller has not added a description yet. Ask a question below."}</div>
+        <section><h2>About this product</h2><div className="mt-3 max-w-[68ch] whitespace-pre-line">{p.description || p.short_description || "There is no description yet. Ask a question below."}</div>
           {video && <div className="mt-5 aspect-video overflow-hidden rounded-md bg-mist"><iframe title={`Video of ${p.name}`} src={`https://www.youtube-nocookie.com/embed/${video}`} loading="lazy" allowFullScreen className="h-full w-full" /></div>}</section>
         {facts.length > 0 && <section><h2>Details</h2><dl className="mt-3">{facts.map(([k, v]) => <div key={k} className="grid grid-cols-[minmax(110px,1fr)_2fr] gap-4 border-b py-2.5"><dt className="text-slate">{k}</dt><dd className="min-w-0 break-words">{v}</dd></div>)}</dl></section>}
       </div>
@@ -97,7 +96,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         {similar.length > 0 && <section className="min-w-0"><h2 className="mb-4">Similar products</h2><ProductRail products={similar} /></section>}
         <ForYou exclude={p.id} />
       </div>
-      {percentOff(card.price_paise, card.mrp_paise) > 0 && <p className="mt-10 text-[.95rem] text-slate">The crossed-out price is the MRP set by the seller, inclusive of all taxes.</p>}
+      {percentOff(card.price_paise, card.mrp_paise) > 0 && <p className="mt-10 text-[.95rem] text-slate">The crossed-out price is the MRP, inclusive of all taxes.</p>}
     </div>
   );
 }
