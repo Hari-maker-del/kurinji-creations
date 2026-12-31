@@ -25,8 +25,6 @@ test("admin edits the store's words and customers see them", async ({ page, cont
     expect((await one("select count(*)::int n from site_pages where slug='returns'")).n).toBe(0);
   } finally { await db.query("delete from site_pages where slug='returns'"); await db.query("delete from site_faqs where question like 'Do you wrap gifts%'"); await db.query("update store_settings set value='{}' where key='contact'"); }
 });
-test("admin opens a customer, corrects a seller and an order", async ({ page }) => {
+test("admin opens a customer", async ({ page }) => {
   await signIn(page, "owner@demo.test", "/admin/customers"); await page.getByRole("link", { name: /shopper@demo|Demo Shopper/ }).first().click(); await expect(page.getByRole("heading", { name: "Saved addresses" })).toBeVisible();
-  const s = await one("select id,about from sellers where slug<>'kurinji-creations' and status='approved' order by created_at limit 1"); await page.goto(`/admin/sellers/${s.id}`); await page.getByRole("button", { name: "Edit shop details" }).click(); await page.getByLabel("About the shop").fill("Hand-stitched leather, made in small batches."); await page.getByRole("dialog").getByRole("button", { name: "Save" }).click(); await expect(page.getByText("Shop details saved")).toBeVisible();
-  await expect(page.getByText("Hand-stitched leather, made in small batches.").first()).toBeVisible(); await db.query("update sellers set about=$2 where id=$1", [s.id, s.about]);
 });

@@ -58,7 +58,7 @@ export function ItemActions({ item, userId, paid, review }: { item: { id: string
       : await db.rpc("submit_review", { p_item: item.id, p_rating: rating, p_title: v("title"), p_body: v("body"), p_photos: photos });
     setBusy(false);
     if (error) { toast(errorText(error), { bad: true }); return; }
-    toast(open === "cancel" ? "Item cancelled" : open === "return" ? "Return requested. The seller replies here." : "Thanks for your review"); setOpen(null); router.refresh();
+    toast(open === "cancel" ? "Item cancelled" : open === "return" ? "Return requested. We will reply here." : "Thanks for your review"); setOpen(null); router.refresh();
   };
   const cancellable = ["confirmed", "processing"].includes(item.status);
   const returnable = item.status === "delivered" && item.canReturn;

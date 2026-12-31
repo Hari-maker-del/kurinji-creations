@@ -41,7 +41,7 @@ export function Reviews({ reviews, rating, count, spread }: { reviews: Review[];
                 {r.body && <p className="mt-1 max-w-[70ch] whitespace-pre-line">{r.body}</p>}
                 {r.photos.length > 0 && <div className="mt-3 flex gap-2 overflow-x-auto">{r.photos.map(src => <a key={src} href={src} target="_blank" rel="noreferrer" className="relative h-24 w-20 shrink-0 overflow-hidden rounded bg-mist"><Photo src={src} alt={`Photo from ${r.author}`} sizes="80px" /></a>)}</div>}
                 <p className="mt-2 text-slate">{r.author}, verified buyer, {day(r.created_at)}</p>
-                {r.seller_reply && <p className="note mt-3"><b>Reply from the seller:</b> {r.seller_reply}</p>}
+                {r.seller_reply && <p className="note mt-3"><b>Reply from Kurinji Creations:</b> {r.seller_reply}</p>}
                 <div className="flex gap-5"><button type="button" className="tap gap-2" disabled={helped.includes(r.id)} onClick={() => void vote(r.id, "helpful")}><ThumbsUp size={17} aria-hidden />Helpful{r.helpful_count + Number(helped.includes(r.id)) > 0 && ` (${r.helpful_count + Number(helped.includes(r.id))})`}</button><button type="button" className="tap gap-2 text-slate" onClick={() => void vote(r.id, "report")}><Flag size={16} aria-hidden />Report</button></div>
               </article>
             ))}

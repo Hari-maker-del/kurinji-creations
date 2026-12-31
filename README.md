@@ -1,10 +1,9 @@
 # Kurinji Creations
 
-A mobile-first marketplace for fashion accessories: store, seller portal and store admin in one Next.js 15 app on Supabase.
+A mobile-first store for fashion accessories: store and store admin in one Next.js 15 app on Supabase. Customers only buy; every product is added and sent by store staff.
 
 - **Store** `/`: search, categories, product pages, bag, checkout, orders, returns, rewards, support
-- **Seller portal** `/seller`: application, listings, stock, orders, returns, coupons, ads, payouts
-- **Store admin** `/admin`, with its own sign-in at `/admin/login`: approvals, orders, refunds, customers, sellers, home page, every page and text, coupons, delivery areas, roles, reports, and a record of each staff change
+- **Store admin** `/admin`, with its own sign-in at `/admin/login`: approvals, orders, refunds, products and CSV upload, stock, customers, home page, every page and text, coupons, delivery areas, roles, reports, and a record of each staff change
 
 What is done, tested and blocked: [MASTER_FEATURE_CHECKLIST.md](MASTER_FEATURE_CHECKLIST.md).
 
@@ -18,7 +17,7 @@ npm run stack    # local Postgres, sign-in, data API, payment stand-in and demo 
 npm run dev      # http://localhost:3000
 ```
 
-Demo sign-in: `owner@demo.test`, `seller@demo.test` or `shopper@demo.test` with `demo-password-1`. They exist only locally.
+Demo sign-in: `owner@demo.test` or `shopper@demo.test` with `demo-password-1`. They exist only locally.
 
 ## Check it
 

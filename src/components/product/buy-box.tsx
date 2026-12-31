@@ -132,7 +132,7 @@ export function BuyBox({ product: p, variants }: { product: Product; variants: V
       <div aria-live="polite">{delivery && <p className={`mt-2 font-medium ${delivery.serviceable ? "text-leaf" : "text-alert"}`}>
         {!delivery.valid ? "Enter a valid 6-digit PIN code." : !delivery.serviceable ? "We do not deliver to this PIN code yet." : delivery.min_date && delivery.max_date ? `Estimated delivery ${shortDay(delivery.min_date)} to ${shortDay(delivery.max_date)}${delivery.express ? ". Express available" : ""}${delivery.cod ? ". Pay on delivery available" : ""}` : "We deliver here. The date is confirmed when your order is packed."}</p>}</div>
     </form>
-    <p className="mt-3 flex flex-wrap gap-x-6"><a className="tap link gap-2" target="_blank" rel="noreferrer" href={whatsappLink(`Hello Kurinji Creations, I have a question about ${p.name}.`, store.whatsapp)}><MessageCircle size={18} aria-hidden />Ask on WhatsApp</a><Link className="tap link" href="#questions">Ask the seller</Link></p>
+    <p className="mt-3 flex flex-wrap gap-x-6"><a className="tap link gap-2" target="_blank" rel="noreferrer" href={whatsappLink(`Hello Kurinji Creations, I have a question about ${p.name}.`, store.whatsapp)}><MessageCircle size={18} aria-hidden />Ask on WhatsApp</a><Link className="tap link" href="#questions">Ask a question</Link></p>
 
     {bar && <div className="no-print fixed inset-x-0 z-30 border-t bg-paper shadow-[0_-8px_20px_-10px_rgb(16_24_58/.22)]" style={{ bottom: "var(--bottom-nav)" }}>
       <div className="wrap flex h-[71px] items-center gap-3">

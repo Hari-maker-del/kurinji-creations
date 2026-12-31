@@ -57,14 +57,14 @@ export async function OrderDetail({ id, token, signedInOwner, justPlaced }: { id
         return <li key={i.id} className="border-b py-5 first:border-t">
           <div className="flex gap-4"><span className="relative h-24 w-[76px] shrink-0 overflow-hidden rounded-md bg-mist"><Photo src={i.image_url} alt="" sizes="76px" /></span>
             <div className="min-w-0 flex-1"><p className="font-semibold leading-snug">{i.products?.slug ? <Link href={`/products/${i.products.slug}`} className="hover:underline">{i.name}</Link> : i.name}</p>
-              <p className="text-slate">{[i.variant_title, `Quantity ${i.quantity}`].filter(Boolean).join(", ")}</p><p>{money(i.unit_price_paise * i.quantity)}</p><p className="text-slate">Sold by {i.sellers?.business_name}</p></div>
+              <p className="text-slate">{[i.variant_title, `Quantity ${i.quantity}`].filter(Boolean).join(", ")}</p><p>{money(i.unit_price_paise * i.quantity)}</p></div>
             {reached[i.status] === undefined && <Status value={i.status} />}</div>
           <Progress status={i.status} times={times} />
           {cancelNote && <p className="mt-2 text-slate">{cancelNote}</p>}
           {shipment && <div className="note mt-4">
             <p><b>{shipment.courier}</b>, tracking number <span className="font-semibold">{shipment.tracking_number}</span></p>
             {shipment.tracking_url && <a className="tap link" href={shipment.tracking_url} target="_blank" rel="noreferrer nofollow">Track on the courier&rsquo;s site</a>}
-            <p className="hint">Statuses here are entered by the seller. The courier&rsquo;s site has the latest location.</p></div>}
+            <p className="hint">Statuses here are entered by our team. The courier&rsquo;s site has the latest location.</p></div>}
           {back && <p className="note mt-3">{back.kind === "return" ? "Return" : back.kind === "exchange" ? "Exchange" : "Replacement"}: <b>{statusLabel(back.status)}</b>{back.note && `. ${back.note}`}</p>}
           {refund && <p className="note mt-3">Refund of {money(refund.amount_paise)}: <b>{refund.status === "processed" ? `sent ${shortDay(refund.processed_at)}` : "in progress"}</b>. {refund.status === "processed" ? "Banks take 5 to 7 working days to show it." : ""}</p>}
           {i.status === "delivered" && until && until.getTime() > Date.now() && !back && <p className="hint mt-3">You can return this until {shortDay(until)}.</p>}

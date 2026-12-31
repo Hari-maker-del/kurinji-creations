@@ -35,7 +35,7 @@ Nothing here has run against the live Supabase project or live Razorpay.
 | Guest checkout, coupon, online payment, pay on delivery | Tested | Live payment needs Razorpay keys |
 | Razorpay | Needs setup | |
 | Cashfree, PayU | Not built | The payment interface allows a second gateway |
-| Orders, tracking, cancel, return, exchange, invoice | Tested | Exchange: built. The seller types courier updates |
+| Orders, tracking, cancel, return, exchange, invoice | Tested | Exchange: built. Staff type courier updates |
 | Password sign-in | Tested | |
 | Mobile OTP, Google sign-in, password reset | Needs setup | SMS provider, Google client, email sender |
 | Addresses, rewards, referrals, notifications, security | Built | |
@@ -46,26 +46,14 @@ Nothing here has run against the live Supabase project or live Razorpay.
 
 ## Sellers
 
-| Feature | State | Note |
-| --- | --- | --- |
-| Application with documents, review, approval | Tested | PAN and GSTIN are checked for format only |
-| Add product with photos and options, approval | Tested | |
-| CSV upload | Tested | Text only; photos are added after |
-| Stock changes with reasons | Tested | |
-| Pack, ship, deliver, packing slip | Tested | |
-| Returns | Tested | |
-| Several pickup places | Partly | Places can be chosen for a parcel; stock is not counted for each place |
-| Coupons, sponsored products | Built | Database rules tested; sponsored items are labelled |
-| Payout ledger | Tested | Bank transfer is made by hand and recorded |
-| Reports | Built | |
-| Draft listing from a photo | Needs setup | Claude API key |
+Removed on 31 December 2026: the store sells only its own products. The database tables remain.
 
 ## Admin
 
 | Feature | State | Note |
 | --- | --- | --- |
-| Product and seller approval | Tested | |
-| Commission, pausing a shop | Tested | Pausing: built |
+| Add products with photos and options, CSV upload, stock changes | Tested | CSV is text only; photos are added after |
+| Pack, ship, deliver, packing slip | Tested | Packing slip: built |
 | Orders, returns | Tested | |
 | Refunds | Tested | |
 | Categories, brands, home page | Built | |
@@ -73,7 +61,7 @@ Nothing here has run against the live Supabase project or live Razorpay.
 | Customers, blocking | Built | |
 | Support desk, review checks | Built | |
 | Staff roles | Tested | |
-| Reports, searches, synonyms, payouts | Built | |
+| Reports, searches, synonyms | Built | |
 | Activity record | Built | |
 | Tax exports | Partly | CSV of delivered items with GST; no GSTR, TCS or TDS filing |
 | Earlier admin | Built | Kept at `/admin/store` for the owner |
@@ -91,7 +79,7 @@ Nothing here has run against the live Supabase project or live Razorpay.
 | Feature | State | Note |
 | --- | --- | --- |
 | Shopping assistant, photo search, listing drafts | Needs setup | Wiring checked with a stand-in reply, never with the real model |
-| Fraud scoring, demand forecasts, chat for sellers | Not built | |
+| Fraud scoring, demand forecasts | Not built | |
 
 ## Quality
 

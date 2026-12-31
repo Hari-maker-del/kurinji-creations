@@ -4,6 +4,7 @@ Do these in order. Try everything on a separate Supabase project and Razorpay Te
 
 1. **Database backup.** Done on 26 December 2026, before the update. Take a fresh one before any later change (Supabase: Database, Backups; or `supabase db dump`).
 2. **Database updates.** Done on 26 December 2026: the hosted project has `202612260001` to `202612260005`. It records every file under its own version number, so before you ever use `supabase db push`, compare `supabase migration list` and mark all existing files as applied with `supabase migration repair --status applied <version>`. Otherwise it tries to apply them again.
+   Still to run: `202612310001_buy_only_store.sql`, which stops anyone registering as a seller and updates four help answers.
 3. **Set the variables in Vercel** (names in `.env.example`). Server-only values must never start with `NEXT_PUBLIC_`.
 4. **Supabase sign-in:** set the site address and `https://<domain>/auth/callback` as a redirect. Turn on Google and phone only when their providers are set up. Connect an email sender so confirmation emails arrive.
 5. **Razorpay:** follow [razorpay-setup.md](razorpay-setup.md).

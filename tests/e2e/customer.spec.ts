@@ -107,7 +107,7 @@ test("quick add from a list, undo a removal, and buying always in reach on a pro
   await page.waitForURL("**/products/solitaire-ring");
   await expect(page.getByRole("button", { name: "Buy now" }).last()).toBeInViewport();
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Ask a question" }).click(); await expect(page.getByLabel("Ask the seller")).toBeFocused();
+  await page.getByRole("button", { name: "Ask a question" }).click(); await expect(page.getByLabel("Ask us")).toBeFocused();
   await expect(page.getByRole("button", { name: "Buy now" }).last()).toBeInViewport();
   await page.goto("/cart");
   await page.getByRole("button", { name: "Remove Beaded bracelet" }).click(); await expect(page.getByText("Nothing here yet")).toBeVisible();

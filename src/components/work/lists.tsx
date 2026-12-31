@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { day, money, plural, shortDay } from "@/lib/format";
 import { Stars } from "../product/reviews";
 import { Status } from "../status";
-import { AdForm, CouponForm } from "./coupon-form";
+import { CouponForm } from "./coupon-form";
 import { Act, RowAct, type FormField } from "./kit";
 import { Returns } from "./orders";
 import { Empty, Tabs } from "./ui";
@@ -52,13 +52,4 @@ export async function Coupons({ db, seller, scopes }: { db: SupabaseClient; sell
   return <><div className="mb-4"><CouponForm button="Create a coupon" title="Create a coupon" fields={couponFields(null, scopes)} extra={extra} tone="main" /></div>
     {list.length ? <ul className="rows">{list.map(c => <li key={c.id} className="flex flex-wrap items-center gap-x-5 gap-y-1 py-3.5"><div className="min-w-0 flex-1 basis-[230px]"><p><b>{c.code}</b> <span className={`tag ${c.is_active ? "tag-good" : ""}`}>{c.is_active ? "On" : "Off"}</span> {c.is_public && <span className="tag">Shown in bag</span>}</p><p>{c.discount_type === "percent" ? `${c.discount_value}% off` : `${money(c.discount_value)} off`}{c.max_discount_paise ? `, up to ${money(c.max_discount_paise)}` : ""}{c.min_order_paise ? `, on ${money(c.min_order_paise)} or more` : ""}</p><p className="text-slate">Used {c.usage_limit ? `${c.usage_count} of ${c.usage_limit} times` : plural(c.usage_count, "time")}{c.ends_at && `, ends ${day(c.ends_at)}`}{!seller && scopes?.find(s => s[0] === `${c.scope}:${c.scope_id}`) && `, ${scopes.find(s => s[0] === `${c.scope}:${c.scope_id}`)![1]}`}</p></div>
       <div className="flex gap-5"><CouponForm button="Edit" title={`Edit ${c.code}`} id={c.id} fields={couponFields(c, scopes)} tone="link" /><RowAct label={c.is_active ? "Switch off" : "Switch on"} table="promo_codes" id={c.id} change={{ is_active: !c.is_active }} done="Coupon updated" /></div></li>)}</ul> : <Empty>No coupons yet.</Empty>}</>;
-}
-
-export async function Ads({ db, seller, products }: { db: SupabaseClient; seller?: string; products?: [string, string][] }) {
-  let q = db.from("ad_campaigns").select("*,products(name,slug),sellers(business_name)").order("created_at", { ascending: false }).limit(100); if (seller) q = q.eq("seller_id", seller);
-  const { data } = await q;
-  return <>{products && <><p className="mb-3 max-w-[64ch] text-slate">Your product appears higher in lists with a Sponsored label. You pay for each click, from your sales balance, and never more than the budget.</p><div className="mb-4">{products.length ? <AdForm products={products} /> : <p className="note">You can advertise once a product is approved.</p>}</div></>}
-    {data?.length ? <ul className="rows">{data.map(c => { const p = c.products as unknown as P; return <li key={c.id} className="py-4"><div className="flex flex-wrap items-center gap-2"><Link href={`/products/${p?.slug}`} className="font-semibold hover:underline">{p?.name}</Link><Status value={c.status} />{!seller && <span className="text-slate">{(c.sellers as unknown as { business_name: string } | null)?.business_name}</span>}</div>
-      <p>Spent {money(c.spent_paise)} of {money(c.budget_paise)}, {money(c.cost_per_click_paise)} a click</p><p className="text-slate">{c.impressions.toLocaleString("en-IN")} views, {c.clicks.toLocaleString("en-IN")} clicks{c.impressions > 0 && ` (${((c.clicks / c.impressions) * 100).toFixed(1)}%)`}{c.ends_at && `, ends ${day(c.ends_at)}`}</p>
-      <div className="flex flex-wrap gap-x-5">{!seller && c.status === "pending" && <><Act label="Approve" tone="link" rpc="set_campaign_status" args={{ p_id: c.id, p_status: "active" }} done="Ad approved" /><Act label="Reject" tone="link" rpc="set_campaign_status" args={{ p_id: c.id, p_status: "rejected" }} done="Ad rejected" /></>}{c.status === "active" && <Act label="Pause" tone="link" rpc="set_campaign_status" args={{ p_id: c.id, p_status: "paused" }} done="Ad paused" />}{c.status === "paused" && <Act label="Resume" tone="link" rpc="set_campaign_status" args={{ p_id: c.id, p_status: "active" }} done="Ad running" />}{["active", "paused"].includes(c.status) && <Act label="End" tone="link" rpc="set_campaign_status" args={{ p_id: c.id, p_status: "ended" }} done="Ad ended" confirm="End this ad? It cannot be restarted." />}</div></li>; })}</ul> : <Empty>No ads yet.</Empty>}</>;
 }

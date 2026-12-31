@@ -126,7 +126,7 @@ export function CheckoutView(p: Props) {
             {quote.express_available && <Choice name="delivery" checked={delivery === "express"} onChange={() => setDelivery("express")} title="Express" right={money(quote.express_paise)} detail="Packed first and sent by the fastest courier available" />}</div>
             {quote.gift_wrap_price_paise != null && <><label className="check mt-3"><input type="checkbox" checked={gift} onChange={e => setGift(e.target.checked)} />Gift wrap this order{quote.gift_wrap_price_paise ? ` for ${money(quote.gift_wrap_price_paise)}` : " for free"}</label>{gift && <label className="field"><span>Message on the card (optional)</span><textarea name="gift_message" className="input" maxLength={300} /></label>}</>}
             {customFor.length > 0 && <div className="note mt-3"><b>Custom requests with this order</b><ul>{customFor.map(c => <li key={c.name}>{c.name}: {[c.colour, c.text, c.photo && "photo attached"].filter(Boolean).join(", ")}</li>)}</ul></div>}
-            <details className="mt-2"><summary className="tap link">Add a note for the seller</summary><textarea name="note" aria-label="Note for the seller" className="input" maxLength={500} /></details>
+            <details className="mt-2"><summary className="tap link">Add a note for us</summary><textarea name="note" aria-label="Note for us" className="input" maxLength={500} /></details>
           </section>
           <section className={block}><h2 className="mb-4">Coupons and rewards</h2>
             <CouponBox applied={quote.coupon} error={coupon ? quote.coupon_error : null} busy={loading} onApply={c => { setCoupon(c); localStorage.setItem(COUPON, c); }} />

@@ -26,15 +26,15 @@ Personal style does not need to be loud. Sometimes it is a delicate detail, a fa
 ## Room for your own ideas
 Many of our pieces can be changed. If you have a colour in mind, or a design you have drawn, send it with your order and the maker will see it.
 
-## More makers, one place
-We started with our own jewellery. Now other independent makers sell their accessories here too. We check each seller and approve every product before you see it.` },
+## One small store
+Everything here is sold and sent by us, Kurinji Creations. If something is not right, you talk to the people who packed it.` },
   returns: { title: "Returns and refunds", summary: "How to send something back and when the money returns.", body: `The return window is on every product page and starts on the day of delivery.
 
 ## How to return or exchange
 1. Open the order in [your account](/account/orders).
 2. Choose **Return or exchange** beside the item, tell us why, and add photos if it is damaged.
-3. The seller approves the request and arranges collection.
-4. After the seller has checked the item, your refund or replacement starts.
+3. We approve the request and arrange collection.
+4. After we have checked the item, your refund or replacement starts.
 
 ## What cannot be returned
 - Pierced jewellery that has been worn, for hygiene.
@@ -45,7 +45,7 @@ If any of these arrive damaged, faulty or wrong, tell us within the same time an
 
 ## Refunds
 Online payments go back to the card, UPI or account you used. For pay on delivery orders, our support team asks for your bank or UPI details in your support request. Refunds include your share of any coupon you used.` },
-  delivery: { title: "Delivery", summary: "Charges, dates and separate parcels.", body: `We deliver across India to the PIN codes our sellers can reach. Check yours on any product page.
+  delivery: { title: "Delivery", summary: "Charges, dates and tracking.", body: `We deliver across India to the PIN codes our couriers can reach. Check yours on any product page.
 
 ## Charges
 - Standard: {standard delivery}
@@ -53,9 +53,6 @@ Online payments go back to the card, UPI or account you used. For pay on deliver
 - Express, where available: {express delivery}
 - Pay on delivery handling: {pay on delivery charge}
 - Gift wrap: {gift wrap}
-
-## Separate parcels
-Each seller packs their own items, so one order can arrive in more than one parcel. You pay for delivery once.
 
 ## Tracking
 When a parcel ships, your order shows the courier, the tracking number and a link to the courier’s site when there is one. Delivery dates are estimates.` },
@@ -66,7 +63,7 @@ When a parcel ships, your order shows the courier, the tracking number and a lin
 - Search words, without your name, to improve search.
 
 ## Who sees it
-- The seller of your item sees the name, phone and address needed to deliver it.
+- Our team sees the name, phone and address needed to deliver your order.
 - Razorpay handles online payments. We never see or store your card number.
 - Couriers get what they need to deliver.
 - Supabase and Vercel host the store, and Resend sends our emails.
@@ -77,7 +74,7 @@ We do not sell your details.
 ## Your choices
 You can change your details, turn off emails or delete your account in [Profile and security](/account/security). We keep past orders for as long as tax law requires, without a link to your account.` },
   terms: { title: "Terms", summary: "The rules for buying here.", body: `## Buying
-Kurinji Creations is a marketplace. Each product page names the seller, who is responsible for the product and for sending it. Prices include taxes. An order is confirmed when payment is verified, or when you place a pay on delivery order.
+Kurinji Creations sells and sends every product in this store. Prices include taxes. An order is confirmed when payment is verified, or when you place a pay on delivery order.
 
 ## If something sells out
 If an item sells out while your payment is being confirmed, we cancel it and refund it in full.
@@ -86,10 +83,7 @@ If an item sells out while your payment is being confirmed, we cancel it and ref
 Coupons and points have no cash value, follow the limits shown with them, and return to you if an unpaid order is cancelled.
 
 ## Reviews and photos
-Only post reviews and photos that are honest and your own. We hide abusive or misleading content.
-
-## Sponsored products
-Sellers can pay to have products shown. These are always labelled Sponsored.` },
+Only post reviews and photos that are honest and your own. We hide abusive or misleading content.` },
 };
 /** Built-in pages with staff edits on top, then any page staff added. */
 export function mergePages(rows: SitePage[]): SitePage[] {

@@ -4,17 +4,17 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Banknote, Boxes, ChartColumn, ExternalLink, History, House, FileText, IdCard, KeyRound, LayoutTemplate, LogOut, Menu, MessageCircle, MessageSquareText, Package, ReceiptText, Settings2, Shapes, SlidersHorizontal, Store, Tag, TicketPercent, Truck, Undo2, UsersRound, Wallet, type LucideIcon } from "lucide-react";
+import { Banknote, Boxes, ChartColumn, ExternalLink, History, House, FileText, IdCard, KeyRound, LayoutTemplate, LogOut, Menu, MessageCircle, MessageSquareText, Package, ReceiptText, Settings2, Shapes, SlidersHorizontal, Tag, TicketPercent, Truck, Undo2, UsersRound, Wallet, type LucideIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Sheet } from "../sheet";
 
 export type NavGroup = { title: string; links: { href: string; label: string; count?: number }[] };
 
 /** Icons by the last part of the address, shared by both portals. */
-const icons: Record<string, LucideIcon> = { admin: House, dashboard: House, orders: ReceiptText, returns: Undo2, refunds: Banknote, support: MessageCircle, products: Tag, categories: Shapes, inventory: Boxes, reviews: MessageSquareText, questions: MessageSquareText, sellers: Store, customers: UsersRound, staff: IdCard, home: LayoutTemplate, promotions: TicketPercent, delivery: Truck, settings: SlidersHorizontal, analytics: ChartColumn, finance: Wallet, audit: History, store: Settings2, pages: FileText };
+const icons: Record<string, LucideIcon> = { admin: House, dashboard: House, orders: ReceiptText, returns: Undo2, refunds: Banknote, support: MessageCircle, products: Tag, categories: Shapes, inventory: Boxes, reviews: MessageSquareText, questions: MessageSquareText, customers: UsersRound, staff: IdCard, home: LayoutTemplate, promotions: TicketPercent, delivery: Truck, settings: SlidersHorizontal, analytics: ChartColumn, finance: Wallet, audit: History, store: Settings2, pages: FileText };
 const iconFor = (href: string) => icons[href.split("/").pop()!] ?? Package;
 
-/** The frame shared by the seller portal and store admin: a side list on desktop, a menu sheet and bottom bar on phones. */
+/** The frame for store admin: a side list on desktop, a menu sheet and bottom bar on phones. */
 export function WorkShell({ title, home, groups, quick, account, children }: { /** Shows who is signed in, with a way out. */ account?: { who: string; href: string }; title: string; home: string; groups: NavGroup[]; quick: { href: string; label: string }[]; children: React.ReactNode }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
